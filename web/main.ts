@@ -1,4 +1,4 @@
-import { GeolocateControl, MapLibreMap, NavigationControl, ScaleControl, setWorkerUrl } from 'maplibre-gl';
+import { MapLibreMap, NavigationControl, ScaleControl, setWorkerUrl } from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './style.css';
@@ -9,6 +9,8 @@ import { hideLoaderWhenReady } from './loader';
 import { addNetwork } from './network';
 import { addBuildings } from './buildings';
 import { styleBasemap } from './basemap';
+import { addLandmarks } from './landmarks';
+import { addLocation } from './location';
 import { fillGuide, initGuide } from './guide';
 
 // MapLibre 6 looks for its worker next to its own bundle, which Vite moves. Point it at the real file.
@@ -23,6 +25,7 @@ const map = new MapLibreMap({
   bearing: ORLEANS_VIEW.bearing,
   maxPitch: 85,
 });
+const styleLoaded = map.once('load');
 
 // Handle for debugging in the browser console (window.taoMap).
 (window as unknown as { taoMap: MapLibreMap }).taoMap = map;
@@ -43,37 +46,16 @@ const buildingsReady = addBuildings(map);
 initGuide();
 const networkReady = addNetwork(map).then(fillGuide, (err) => console.error('Network not loaded:', err));
 
+// Names of cathedrals, churches, museums and monuments next to their buildings.
+const landmarksReady = Promise.all([styleLoaded, networkReady]).then(() => addLandmarks(map));
+
 // Sky above the horizon and lighting for 3D buildings.
 applyAtmosphere(map, document.getElementById('sky')!);
 
-// "Where am I" button. Browsers only allow geolocation on https or localhost.
-const geolocate = new GeolocateControl({
-  positionOptions: { enableHighAccuracy: true },
-  trackUserLocation: true,
-  showAccuracyCircle: true,
-  fitBoundsOptions: { maxZoom: 17 },
-});
-map.addControl(geolocate, 'top-right');
+// Live location: the dot keeps moving and the camera follows you (location.ts).
+addLocation(map, document.getElementById('geo-status'));
 
 const status = document.getElementById('status');
-const geoStatus = document.getElementById('geo-status');
-
-geolocate.on('geolocate', (e) => {
-  if (!geoStatus) return;
-  const { latitude, longitude, accuracy } = e.coords;
-  geoStatus.textContent = `You: ${latitude.toFixed(5)}, ${longitude.toFixed(5)} (±${Math.round(accuracy)} m)`;
-  geoStatus.classList.remove('error');
-});
-geolocate.on('outofmaxbounds', () => {
-  if (!geoStatus) return;
-  geoStatus.textContent = 'You are outside Orléans Métropole';
-  geoStatus.classList.add('error');
-});
-geolocate.on('error', () => {
-  if (!geoStatus) return;
-  geoStatus.textContent = 'Location unavailable (permission denied or no signal)';
-  geoStatus.classList.add('error');
-});
 
 async function showServerStatus(): Promise<void> {
   if (!status) return;
@@ -95,7 +77,7 @@ setInterval(() => void showServerStatus(), STATUS_INTERVAL_MS);
 
 // Loader: hide once the boundary, building and network layers are added and the map has finished drawing them.
 const mapReady = (async () => {
-  await Promise.all([boundaryReady, networkReady, buildingsReady]);
+  await Promise.all([boundaryReady, networkReady, buildingsReady, landmarksReady]);
   await map.once('idle');
 })();
 void hideLoaderWhenReady([mapReady, firstStatus]);
