@@ -28,8 +28,9 @@ app.get('/api/boundary', async (_req, res) => {
 
 // Prepared map data (PMTiles, GeoJSON). express.static supports HTTP Range requests, needed by PMTiles.
 app.use('/data', express.static(DATA_DIR));
-app.use('/data', (_req, res) => {
-  res.status(404).end();
+app.use('/data', (req, res) => {
+  // Map tiles that do not exist are empty areas, not errors: 204 keeps the map console clean.
+  res.status(req.path.endsWith('.pbf') ? 204 : 404).end();
 });
 
 // Web frontend: Vite middleware with hot reload in dev, built files in production.

@@ -1,4 +1,5 @@
 import type { ExpressionSpecification, MapLibreMap } from 'maplibre-gl';
+import { BUILDINGS_LAYER, FIRST_LAYER_ABOVE_BUILDINGS } from './buildings';
 
 // TAO network layers from data/routes.geojson and data/stops.geojson (built by scripts/build_network.py).
 
@@ -142,6 +143,9 @@ export async function addNetwork(map: MapLibreMap): Promise<NetworkSummary> {
           'text-halo-width': 1.2,
         },
       });
+
+      // Buildings go between the lines and the labels/stops (they were added first, below everything).
+      if (map.getLayer(BUILDINGS_LAYER)) map.moveLayer(BUILDINGS_LAYER, FIRST_LAYER_ABOVE_BUILDINGS);
 
       resolve();
     };

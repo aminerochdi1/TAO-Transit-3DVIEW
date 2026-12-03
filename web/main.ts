@@ -7,6 +7,8 @@ import { lockToBoundary } from './boundary';
 import { applyAtmosphere } from './atmosphere';
 import { hideLoaderWhenReady } from './loader';
 import { addNetwork } from './network';
+import { addBuildings } from './buildings';
+import { styleBasemap } from './basemap';
 import { fillGuide, initGuide } from './guide';
 
 // MapLibre 6 looks for its worker next to its own bundle, which Vite moves. Point it at the real file.
@@ -28,8 +30,14 @@ const map = new MapLibreMap({
 map.addControl(new NavigationControl({ visualizePitch: true }), 'top-right');
 map.addControl(new ScaleControl(), 'bottom-right');
 
+// Blue water, green grass/parks/woods on the dark base map.
+styleBasemap(map);
+
 // Keep the camera on Orléans Métropole and dim the area outside it.
 const boundaryReady = lockToBoundary(map);
+
+// 3D buildings (IGN BD TOPO). Added before the network so transit lines are drawn on top.
+const buildingsReady = addBuildings(map);
 
 // TAO bus and tram lines, stops; the map guide shows the line badges once loaded.
 initGuide();
@@ -85,9 +93,9 @@ const STATUS_INTERVAL_MS = 60_000;
 const firstStatus = showServerStatus();
 setInterval(() => void showServerStatus(), STATUS_INTERVAL_MS);
 
-// Loader: hide once the boundary and network layers are added and the map has finished drawing them.
+// Loader: hide once the boundary, building and network layers are added and the map has finished drawing them.
 const mapReady = (async () => {
-  await Promise.all([boundaryReady, networkReady]);
+  await Promise.all([boundaryReady, networkReady, buildingsReady]);
   await map.once('idle');
 })();
 void hideLoaderWhenReady([mapReady, firstStatus]);
