@@ -1,0 +1,52 @@
+import http from 'node:http';
+import path from 'node:path';
+import express from 'express';
+import { getBoundary } from './boundary.js';
+
+// Run from the src/ folder (npm scripts do this).
+const ROOT = process.cwd();
+const DATA_DIR = process.env.DATA_DIR ?? path.resolve(ROOT, '..', 'data');
+const PORT = Number(process.env.PORT ?? 3000);
+const isProd = process.env.NODE_ENV === 'production';
+
+const app = express();
+const server = http.createServer(app);
+
+// API
+app.get('/api/health', (_req, res) => {
+  res.json({ ok: true, time: new Date().toISOString() });
+});
+
+app.get('/api/boundary', async (_req, res) => {
+  try {
+    res.type('application/geo+json').send(await getBoundary(DATA_DIR));
+  } catch (err) {
+    console.error('Boundary unavailable:', err);
+    res.status(503).json({ error: 'boundary unavailable' });
+  }
+});
+
+// Prepared map data (PMTiles, GeoJSON). express.static supports HTTP Range requests, needed by PMTiles.
+app.use('/data', express.static(DATA_DIR));
+app.use('/data', (_req, res) => {
+  res.status(404).end();
+});
+
+// Web frontend: Vite middleware with hot reload in dev, built files in production.
+if (isProd) {
+  const webDir = path.join(ROOT, 'dist', 'web');
+  app.use(express.static(webDir));
+} else {
+  const { createServer } = await import('vite');
+  const vite = await createServer({
+    configFile: path.join(ROOT, 'vite.config.ts'),
+    server: { middlewareMode: true, hmr: { server } },
+    appType: 'spa',
+  });
+  app.use(vite.middlewares);
+}
+
+server.listen(PORT, () => {
+  console.log(`TAO 3D Viewer: http://localhost:${PORT} (${isProd ? 'production' : 'dev'})`);
+  console.log(`Map data folder: ${DATA_DIR}`);
+});

@@ -1,0 +1,272 @@
+/* Inter (OFL, see public/fonts/Inter-LICENSE.txt), variable weight, Latin subsets from @fontsource-variable/inter 5.3.0 */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(/fonts/inter-latin-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(/fonts/inter-latin-ext-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  background: #05081a;
+  color-scheme: dark;
+}
+
+/* Sky panorama behind the map; the map's own sky is transparent. */
+#sky,
+#map {
+  position: absolute;
+  inset: 0;
+}
+#sky {
+  /* Horizon glow colour: fills any gap between the panorama and the ground edge. */
+  background-color: #3a3a5c;
+}
+#map {
+  background: transparent;
+}
+
+/* Horizon glow over the ground/sky join (top = horizon - 40px, set by sky.ts).
+   The horizon is at 25% of the height; the strongest part spans from just above it to ~30px below,
+   so the ground edge stays covered even if it is a few pixels off the computed horizon. */
+#horizon-haze {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 160px;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(58, 58, 92, 0) 0%,
+    rgba(58, 58, 92, 0.7) 18%,
+    rgba(58, 58, 92, 0.9) 25%,
+    rgba(52, 52, 84, 0.85) 45%,
+    rgba(40, 40, 66, 0.4) 70%,
+    rgba(27, 29, 34, 0) 100%
+  );
+}
+
+/* ---------- Map guide (Dimension style: frosted glass, hairline border, pills, weight 500) ---------- */
+:root {
+  --ui-font: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --graphite: #161616;
+  --bone: #ededed;
+  --ash: #c2c2c2;
+  --smoke: #b2b2b2;
+  --hairline: rgba(229, 229, 229, 0.28);
+  --dusk-violet-wash: linear-gradient(90deg, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0) 20%, rgba(107, 98, 242, 0.565) 50%, rgba(0, 0, 0, 0) 80%, rgba(0, 0, 0, 0));
+}
+
+#guide {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  box-sizing: border-box;
+  width: min(272px, calc(100vw - 32px));
+  aspect-ratio: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 24px 18px;
+  /* Frosted glass: translucent graphite + frosted tint, blurred map behind */
+  background: rgba(22, 22, 22, 0.55);
+  background-image: linear-gradient(rgba(212, 212, 212, 0.1), rgba(212, 212, 212, 0.1));
+  -webkit-backdrop-filter: blur(14px) saturate(120%);
+  backdrop-filter: blur(14px) saturate(120%);
+  border: 1px solid var(--hairline);
+  border-radius: 40px;
+  color: var(--bone);
+  font-family: var(--ui-font);
+  font-weight: 500;
+  font-size: 13px;
+  letter-spacing: 0.025em;
+  line-height: 1.4;
+}
+
+#guide header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+#guide h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+}
+
+/* Ghost pill button */
+#guide-toggle {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--hairline);
+  border-radius: 9999px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.85);
+  font: 500 16px/1 var(--ui-font);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+#guide-toggle:hover {
+  background: rgba(212, 212, 212, 0.12);
+}
+
+.guide-body {
+  display: grid;
+  gap: 8px;
+  flex: 1;
+  align-content: start;
+}
+
+.guide-row {
+  display: grid;
+  grid-template-columns: 30px 1fr auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.guide-row .muted {
+  color: var(--smoke);
+  font-size: 12px;
+}
+
+/* Line samples (same look as on the map: dark casing + colour) */
+.sym {
+  justify-self: center;
+  width: 28px;
+  border-radius: 9999px;
+}
+.sym-tram {
+  height: 6px;
+  background: #e2121a;
+  box-shadow: 0 0 0 2px #0b0d12;
+}
+.sym-bus {
+  height: 3px;
+  background: linear-gradient(to right, #e8318a 0 25%, #00763c 25% 50%, #ee7326 50% 75%, #495da7 75%);
+  box-shadow: 0 0 0 1.5px #0b0d12;
+}
+.sym-limit {
+  width: 22px;
+  height: 14px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.6);
+  border: 1.5px solid #8ab4f8;
+}
+
+/* Stop / position dots */
+.dot {
+  justify-self: center;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f2f3f5;
+  box-shadow: 0 0 0 1px #0b0d12;
+}
+.dot-tram {
+  width: 11px;
+  height: 11px;
+}
+.dot-you {
+  width: 11px;
+  height: 11px;
+  background: #1da1f2;
+  box-shadow: 0 0 0 2px #ffffff;
+}
+
+/* Line badges: pills in the line colour */
+.chips {
+  display: flex;
+  gap: 4px;
+}
+.chip {
+  min-width: 24px;
+  padding: 1px 8px;
+  box-sizing: border-box;
+  border: 1px solid var(--hairline);
+  border-radius: 9999px;
+  background: var(--chip-bg, #000);
+  color: var(--chip-fg, #fff);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-align: center;
+}
+
+/* Footer: status lines under a dusk violet accent strip */
+#guide footer {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding-top: 10px;
+  font-size: 11px;
+  color: var(--ash);
+}
+#guide footer::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--dusk-violet-wash);
+}
+#guide footer .error {
+  color: #ff8a80;
+}
+
+/* Collapsed: floating pill with title + button */
+#guide.collapsed {
+  aspect-ratio: auto;
+  width: auto;
+  padding: 6px 6px 6px 18px;
+  border-radius: 9999px;
+}
+#guide.collapsed header {
+  margin: 0;
+  gap: 14px;
+}
+#guide.collapsed .guide-body,
+#guide.collapsed footer {
+  display: none;
+}
+
+/* MapLibre controls in dark */
+.maplibregl-ctrl-group {
+  background: #2a2d34;
+}
+.maplibregl-ctrl-group button + button {
+  border-top-color: #3a3e47;
+}
+.maplibregl-ctrl button .maplibregl-ctrl-icon {
+  filter: invert(1);
+}
+.maplibregl-ctrl-scale {
+  color: #e6e6e6;
+  background: rgba(20, 22, 26, 0.75);
+  border-color: #e6e6e6;
+}
+.maplibregl-ctrl-attrib {
+  background: rgba(20, 22, 26, 0.75);
+}
+.maplibregl-ctrl-attrib,
+.maplibregl-ctrl-attrib a {
+  color: #bbb;
+}

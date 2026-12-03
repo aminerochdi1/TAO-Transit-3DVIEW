@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TAO 3D Viewer</title>
+    <!-- Loader styles inline so the loader shows before the app bundle has loaded. -->
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #05081a;
+      }
+      #loader {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #05081a;
+        transition: opacity 0.7s ease, visibility 0.7s ease;
+      }
+      #loader.done {
+        opacity: 0;
+        visibility: hidden;
+      }
+      .loader-logo {
+        position: relative;
+        width: min(60vw, 310px);
+      }
+      .loader-logo img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      /* Greyed-out logo underneath */
+      .loader-logo .base {
+        opacity: 0.18;
+      }
+      /* Same logo on top, revealed from left to right by a soft-edged mask, then faded out to restart */
+      .loader-logo .fill {
+        position: absolute;
+        inset: 0;
+        -webkit-mask-image: linear-gradient(to right, #000 46%, transparent 54%);
+        mask-image: linear-gradient(to right, #000 46%, transparent 54%);
+        -webkit-mask-size: 220% 100%;
+        mask-size: 220% 100%;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        animation: tao-fill 1.8s ease-in-out infinite;
+      }
+      @keyframes tao-fill {
+        0% {
+          -webkit-mask-position: 100% 0;
+          mask-position: 100% 0;
+          opacity: 1;
+        }
+        75% {
+          -webkit-mask-position: 0% 0;
+          mask-position: 0% 0;
+          opacity: 1;
+        }
+        100% {
+          -webkit-mask-position: 0% 0;
+          mask-position: 0% 0;
+          opacity: 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .loader-logo .fill {
+          animation: none;
+          opacity: 0.6;
+          -webkit-mask-image: none;
+          mask-image: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="loader" role="status" aria-live="polite" aria-label="Chargement de la carte">
+      <div class="loader-logo">
+        <img class="base" src="/tao-logo-white.png" alt="" />
+        <img class="fill" src="/tao-logo-white.png" alt="TAO Orléans Métropole" />
+      </div>
+    </div>
+    <div id="sky"></div>
+    <div id="map"></div>
+    <aside id="guide" aria-label="Map guide">
+      <header>
+        <h2>Map guide</h2>
+        <button id="guide-toggle" type="button" aria-expanded="true" aria-controls="guide-body" title="Hide the map guide">−</button>
+      </header>
+      <div class="guide-body" id="guide-body">
+        <div class="guide-row">
+          <span class="sym sym-tram"></span><span>Tram</span><span class="chips" id="guide-trams"></span>
+        </div>
+        <div class="guide-row">
+          <span class="sym sym-bus"></span><span>Bus</span><span class="muted" id="guide-bus-count"></span>
+        </div>
+        <div class="guide-row"><span class="dot dot-tram"></span><span>Tram stop</span><span></span></div>
+        <div class="guide-row"><span class="dot"></span><span>Bus stop</span><span class="muted">zoom in</span></div>
+        <div class="guide-row"><span class="sym sym-limit"></span><span>Orléans Métropole</span><span></span></div>
+        <div class="guide-row"><span class="dot dot-you"></span><span>You</span><span class="muted">target button</span></div>
+      </div>
+      <footer>
+        <div id="status"></div>
+        <div id="geo-status">Location off</div>
+      </footer>
+    </aside>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
