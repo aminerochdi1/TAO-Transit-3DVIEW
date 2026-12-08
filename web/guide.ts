@@ -1,3 +1,4 @@
+import type { VehiclesResponse } from '../shared/live';
 import type { NetworkSummary } from './network';
 
 // Map guide card (markup in index.html): fills the line badges from the loaded data and handles collapse.
@@ -31,4 +32,16 @@ export function fillGuide(summary: NetworkSummary): void {
   }
   const bus = document.getElementById('guide-bus-count');
   if (bus) bus.textContent = `${summary.busLines} lines`;
+}
+
+// "Live vehicles" row: how many are running and how fresh the server's copy of the feed is.
+export function showLiveStatus(r: VehiclesResponse): void {
+  const el = document.getElementById('guide-live');
+  if (!el) return;
+  const trams = r.vehicles.filter((v) => v.mode === 'tram').length;
+  const buses = r.vehicles.length - trams;
+  el.textContent = r.vehicles.length ? `${trams} tram · ${buses} bus` : r.error ? 'feed down' : 'none now';
+  el.classList.toggle('error', !r.vehicles.length && !!r.error);
+  const age = r.feedTime ? Math.round(Date.now() / 1000 - r.feedTime) : undefined;
+  el.title = [r.error, age !== undefined ? `Feed updated ${age} s ago` : undefined].filter(Boolean).join(' · ');
 }

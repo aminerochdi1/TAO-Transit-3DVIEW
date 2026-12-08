@@ -1,4 +1,5 @@
 import type { ExpressionSpecification, MapLibreMap } from 'maplibre-gl';
+import { polyline, type Polyline } from '../shared/geo';
 import { BUILDINGS_LAYER, FIRST_LAYER_ABOVE_BUILDINGS } from './buildings';
 
 // TAO network layers from data/routes.geojson and data/stops.geojson (built by scripts/build_network.py).
@@ -9,24 +10,59 @@ const CASING = '#0b0d12';
 const byZoom = (z10: number, z14: number, z17: number): ExpressionSpecification =>
   ['interpolate', ['linear'], ['zoom'], 10, z10, 14, z14, 17, z17];
 
-type RouteProps = { ref: string; mode: 'tram' | 'bus'; color: string; text_color: string };
-type RoutesCollection = { type: 'FeatureCollection'; features: { properties: RouteProps }[] };
+type RouteProps = {
+  shape_id: string;
+  ref: string; name: string; mode: 'tram' | 'bus'; color: string; display_color: string; text_color: string; terminus: string;
+};
+type RoutesCollection = {
+  type: 'FeatureCollection';
+  features: { properties: RouteProps; geometry: { coordinates: [number, number][] } }[];
+};
+
+// One TAO line (all its route variants together).
+export type LineInfo = {
+  ref: string; name: string; mode: 'tram' | 'bus'; color: string; displayColor: string; textColor: string; termini: string[];
+};
 
 export type NetworkSummary = {
   trams: { ref: string; color: string; textColor: string }[];
   busLines: number;
+  lines: LineInfo[]; // trams first, then buses in number order
 };
 
+// Filled when the network loads; used by the line filter and the info popups.
+export const LINES = new Map<string, LineInfo>();
+// Route lines by shape_id: live vehicles move along them (see vehicles.ts).
+export const SHAPES = new Map<string, Polyline>();
+
+// Network layers that draw lines, and their own filter (the line filter adds to it).
+export const LINE_LAYERS: Record<string, ExpressionSpecification | undefined> = {
+  'tao-bus-casing': ['==', ['get', 'mode'], 'bus'],
+  'tao-bus': ['==', ['get', 'mode'], 'bus'],
+  'tao-tram-casing': ['==', ['get', 'mode'], 'tram'],
+  'tao-tram': ['==', ['get', 'mode'], 'tram'],
+  'tao-route-labels': undefined,
+};
+export const STOP_LAYERS = ['tao-stops', 'tao-stop-labels'];
+
+export const compareLines = (a: { ref: string; mode: string }, b: { ref: string; mode: string }): number =>
+  a.mode === b.mode ? a.ref.localeCompare(b.ref, 'fr', { numeric: true }) : a.mode === 'tram' ? -1 : 1;
+
 function summarize(routes: RoutesCollection): NetworkSummary {
-  const trams = new Map<string, { ref: string; color: string; textColor: string }>();
-  const buses = new Set<string>();
-  for (const { properties: p } of routes.features) {
-    if (p.mode === 'tram') trams.set(p.ref, { ref: p.ref, color: p.color, textColor: p.text_color });
-    else buses.add(p.ref);
+  for (const { properties: p, geometry } of routes.features) {
+    SHAPES.set(p.shape_id, polyline(geometry.coordinates));
+    let line = LINES.get(p.ref);
+    if (!line) {
+      line = { ref: p.ref, name: p.name, mode: p.mode, color: p.color, displayColor: p.display_color, textColor: p.text_color, termini: [] };
+      LINES.set(p.ref, line);
+    }
+    if (p.terminus && !line.termini.includes(p.terminus)) line.termini.push(p.terminus);
   }
+  const lines = [...LINES.values()].sort(compareLines);
   return {
-    trams: [...trams.values()].sort((a, b) => a.ref.localeCompare(b.ref)),
-    busLines: buses.size,
+    trams: lines.filter((l) => l.mode === 'tram').map((l) => ({ ref: l.ref, color: l.color, textColor: l.textColor })),
+    busLines: lines.filter((l) => l.mode === 'bus').length,
+    lines,
   };
 }
 
@@ -50,7 +86,7 @@ export async function addNetwork(map: MapLibreMap): Promise<NetworkSummary> {
         id: 'tao-bus-casing',
         type: 'line',
         source: 'tao-routes',
-        filter: ['==', ['get', 'mode'], 'bus'],
+        filter: LINE_LAYERS['tao-bus-casing'],
         layout: lineLayout,
         paint: { 'line-color': CASING, 'line-width': byZoom(2.5, 5, 9) },
       });
@@ -58,7 +94,7 @@ export async function addNetwork(map: MapLibreMap): Promise<NetworkSummary> {
         id: 'tao-bus',
         type: 'line',
         source: 'tao-routes',
-        filter: ['==', ['get', 'mode'], 'bus'],
+        filter: LINE_LAYERS['tao-bus'],
         // Busiest variants drawn on top.
         layout: { ...lineLayout, 'line-sort-key': ['get', 'trips'] },
         paint: { 'line-color': ['get', 'display_color'], 'line-width': byZoom(1, 2.5, 5) },
@@ -69,7 +105,7 @@ export async function addNetwork(map: MapLibreMap): Promise<NetworkSummary> {
         id: 'tao-tram-casing',
         type: 'line',
         source: 'tao-routes',
-        filter: ['==', ['get', 'mode'], 'tram'],
+        filter: LINE_LAYERS['tao-tram-casing'],
         layout: lineLayout,
         paint: { 'line-color': CASING, 'line-width': byZoom(4.5, 8, 14) },
       });
@@ -77,7 +113,7 @@ export async function addNetwork(map: MapLibreMap): Promise<NetworkSummary> {
         id: 'tao-tram',
         type: 'line',
         source: 'tao-routes',
-        filter: ['==', ['get', 'mode'], 'tram'],
+        filter: LINE_LAYERS['tao-tram'],
         layout: { ...lineLayout, 'line-sort-key': ['get', 'trips'] },
         paint: { 'line-color': ['get', 'display_color'], 'line-width': byZoom(2.5, 5, 9) },
       });

@@ -3,7 +3,7 @@ import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './style.css';
 import { BASEMAP_STYLE, ORLEANS_VIEW } from '../shared/config';
-import { lockToBoundary } from './boundary';
+import { lockToBoundary, placeBoundaryUnder3d } from './boundary';
 import { applyAtmosphere } from './atmosphere';
 import { hideLoaderWhenReady } from './loader';
 import { addNetwork } from './network';
@@ -11,7 +11,11 @@ import { addBuildings } from './buildings';
 import { styleBasemap } from './basemap';
 import { addLandmarks } from './landmarks';
 import { addLocation } from './location';
-import { fillGuide, initGuide } from './guide';
+import { fillGuide, initGuide, showLiveStatus } from './guide';
+import { initLineFilter } from './filter';
+import { addVehicles, onVehicles } from './vehicles';
+import { initPopups } from './popups';
+import { initSearch } from './search';
 
 // MapLibre 6 looks for its worker next to its own bundle, which Vite moves. Point it at the real file.
 setWorkerUrl(maplibreWorkerUrl);
@@ -44,10 +48,26 @@ const buildingsReady = addBuildings(map);
 
 // TAO bus and tram lines, stops; the map guide shows the line badges once loaded.
 initGuide();
-const networkReady = addNetwork(map).then(fillGuide, (err) => console.error('Network not loaded:', err));
+const networkReady = addNetwork(map).then(
+  (summary) => {
+    fillGuide(summary);
+    initLineFilter(map, summary);
+    initSearch(map).catch((err) => console.error('Search not ready:', err));
+  },
+  (err) => console.error('Network not loaded:', err),
+);
 
-// Names of cathedrals, churches, museums and monuments next to their buildings.
-const landmarksReady = Promise.all([styleLoaded, networkReady]).then(() => addLandmarks(map));
+// On top of the network: names of cathedrals, churches, museums and monuments, then the live vehicles
+// (green squares = trams, yellow squares = buses).
+const landmarksReady = Promise.all([styleLoaded, networkReady, boundaryReady]).then(() => {
+  addLandmarks(map);
+  addVehicles(map);
+  placeBoundaryUnder3d(map);
+});
+onVehicles(showLiveStatus);
+
+// Click a vehicle, stop or line for details.
+initPopups(map);
 
 // Sky above the horizon and lighting for 3D buildings.
 applyAtmosphere(map, document.getElementById('sky')!);

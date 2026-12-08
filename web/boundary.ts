@@ -79,3 +79,12 @@ export async function lockToBoundary(map: MapLibreMap): Promise<[number, number,
 
   return [w, s, e, n];
 }
+
+// The dimmed outside and the outline are flat layers: drawn above the 3D buildings they would paint over
+// them, which shows as a dark band across the view near the horizon when the camera is tilted low.
+// Call once the other layers exist: moves both just under the horizon haze (or the transit lines).
+export function placeBoundaryUnder3d(map: MapLibreMap): void {
+  const before = ['horizon-haze', 'tao-bus-casing', 'tao-buildings'].find((id) => map.getLayer(id));
+  if (!before) return;
+  for (const id of ['boundary-mask', 'boundary-line']) if (map.getLayer(id)) map.moveLayer(id, before);
+}
