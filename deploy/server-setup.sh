@@ -70,7 +70,10 @@ systemctl restart tao3d
 step "Ports 80 and 443 on $PUBLIC_IP"
 # nginx binds $PUBLIC_IP only, so a program listening on all addresses (0.0.0.0 or [::]) on 80 or 443
 # blocks it. Addresses of Tailscale (100.x) and localhost are fine.
-busy="$(ss -Htlnp '( sport = :80 or sport = :443 )' | grep -E ' (0\.0\.0\.0|\*|\[::\]):(80|443) ' || true)"
+# nginx's own default site listens on all addresses: remove it first.
+rm -f /etc/nginx/sites-enabled/default
+if systemctl is-active -q nginx; then systemctl restart nginx; fi
+busy="$(ss -Htlnp '( sport = :80 or sport = :443 )' | grep -E ' (0\.0\.0\.0|\*|\[::\]):(80|443) ' | grep -v '"nginx"' || true)"
 if [[ -n "$busy" ]]; then
   echo "$busy"
   echo "Another program listens on port 80 or 443 on all addresses (above). Move it first: see docs/DEPLOYMENT.md."
