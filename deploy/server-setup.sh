@@ -14,6 +14,7 @@ set -euo pipefail
 : "${DOMAIN:?DOMAIN is not set}"
 : "${LETSENCRYPT_EMAIL:?LETSENCRYPT_EMAIL is not set}"
 : "${GIT_REPO:?GIT_REPO is not set}"
+: "${PUBLIC_IP:?PUBLIC_IP is not set}"
 GIT_BRANCH="${GIT_BRANCH:-main}"
 BASE=/opt/tao3d
 step() { echo; echo "==> $*"; }
@@ -21,7 +22,7 @@ step() { echo; echo "==> $*"; }
 step "System packages"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
-apt-get install -yq ca-certificates curl git nginx certbot python3-certbot-nginx python3 unzip rsync ufw
+apt-get install -yq ca-certificates curl git nginx certbot python3 unzip rsync ufw
 
 step "Node.js 22 (NodeSource)"
 if ! command -v node >/dev/null || [[ "$(node -p 'process.versions.node.split(".")[0]')" -lt 22 ]]; then
@@ -66,21 +67,50 @@ systemctl enable --now tao3d
 systemctl enable --now tao3d-gtfs.timer
 systemctl restart tao3d
 
-step "nginx"
-sed "s/DOMAIN/$DOMAIN/g" "$BASE/app/deploy/nginx-tao3d.conf" > /etc/nginx/sites-available/tao3d
-ln -sf /etc/nginx/sites-available/tao3d /etc/nginx/sites-enabled/tao3d
-rm -f /etc/nginx/sites-enabled/default
-nginx -t
-systemctl reload nginx
+step "Ports 80 and 443 on $PUBLIC_IP"
+# nginx binds $PUBLIC_IP only, so a program listening on all addresses (0.0.0.0 or [::]) on 80 or 443
+# blocks it. Addresses of Tailscale (100.x) and localhost are fine.
+busy="$(ss -Htlnp '( sport = :80 or sport = :443 )' | grep -E ' (0\.0\.0\.0|\*|\[::\]):(80|443) ' || true)"
+if [[ -n "$busy" ]]; then
+  echo "$busy"
+  echo "Another program listens on port 80 or 443 on all addresses (above). Move it first: see docs/DEPLOYMENT.md."
+  exit 1
+fi
 
-step "Firewall (SSH, HTTP, HTTPS only)"
-ufw allow OpenSSH
-ufw allow 'Nginx Full'
-ufw --force enable
+step "nginx (http only, for the certificate check)"
+mkdir -p /var/www/letsencrypt
+rm -f /etc/nginx/sites-enabled/default
+if [[ ! -f "/etc/letsencrypt/live/$DOMAIN/fullchain.pem" ]]; then
+  cat > /etc/nginx/sites-available/tao3d <<CONF
+server {
+    listen $PUBLIC_IP:80;
+    server_name $DOMAIN;
+    location /.well-known/acme-challenge/ { root /var/www/letsencrypt; }
+    location / { return 404; }
+}
+CONF
+  ln -sf /etc/nginx/sites-available/tao3d /etc/nginx/sites-enabled/tao3d
+  nginx -t
+  systemctl restart nginx
+fi
+
+step "Firewall: open HTTP and HTTPS (existing rules, including SSH, are left as they are)"
+if ufw status | grep -q "Status: active"; then
+  ufw allow 'Nginx Full'
+else
+  echo "ufw is not active: nothing changed"
+fi
 
 step "HTTPS certificate (Let's Encrypt) for $DOMAIN"
-# Needs the domain's DNS to point to this server already. certbot renews it automatically.
-certbot --nginx -d "$DOMAIN" --non-interactive --agree-tos -m "$LETSENCRYPT_EMAIL" --redirect
+# Renewed automatically by certbot's timer; nginx reloads after each renewal.
+certbot certonly --webroot -w /var/www/letsencrypt -d "$DOMAIN" --non-interactive --agree-tos \
+  -m "$LETSENCRYPT_EMAIL" --keep-until-expiring --deploy-hook "systemctl reload nginx"
+
+step "nginx (full site)"
+sed -e "s/DOMAIN/$DOMAIN/g" -e "s/PUBLIC_IP/$PUBLIC_IP/g" "$BASE/app/deploy/nginx-tao3d.conf" > /etc/nginx/sites-available/tao3d
+ln -sf /etc/nginx/sites-available/tao3d /etc/nginx/sites-enabled/tao3d
+nginx -t
+systemctl reload nginx
 
 step "Check"
 for _ in $(seq 1 30); do

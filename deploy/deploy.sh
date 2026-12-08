@@ -16,7 +16,7 @@ ENV_FILE="$HERE/deploy.env"
 [[ -f "$ENV_FILE" ]] || { echo "Missing $ENV_FILE: copy deploy.env.example and fill it in."; exit 1; }
 # shellcheck disable=SC1090
 source "$ENV_FILE"
-: "${DEPLOY_HOST:?}" "${DOMAIN:?}" "${GIT_REPO:?}"
+: "${DEPLOY_HOST:?}" "${DOMAIN:?}" "${PUBLIC_IP:?}" "${GIT_REPO:?}"
 GIT_BRANCH="${GIT_BRANCH:-main}"
 
 SETUP=0; DATA=0
@@ -29,7 +29,8 @@ for arg in "$@"; do
 done
 
 step() { echo; echo "==> $*"; }
-remote() { ssh -o ServerAliveInterval=30 "$DEPLOY_HOST" "$@"; }
+# -t so sudo can ask for your password on the server.
+remote() { ssh -t -o ServerAliveInterval=30 "$DEPLOY_HOST" "$@"; }
 
 step "Checking that the code on GitHub is what you have here"
 cd "$APP"
@@ -44,17 +45,18 @@ echo "Deploying $(git log -1 --format='%h %s')"
 
 if [[ $DATA == 1 ]]; then
   step "Uploading map data and data scripts"
-  remote "sudo mkdir -p /opt/tao3d/data /opt/tao3d/scripts"
-  rsync -az --delete --info=stats1 --rsync-path="sudo rsync" --exclude '.DS_Store' "$PROJECT/data/" "$DEPLOY_HOST:/opt/tao3d/data/"
-  rsync -az --delete --info=stats1 --rsync-path="sudo rsync" --exclude '.DS_Store' --exclude '__pycache__' "$PROJECT/scripts/" "$DEPLOY_HOST:/opt/tao3d/scripts/"
-  remote "id tao >/dev/null 2>&1 && sudo chown -R tao:tao /opt/tao3d/data /opt/tao3d/scripts || true"
+  # Upload to a folder in your home on the server (no sudo needed), then copy into /opt/tao3d with sudo.
+  remote "command -v rsync >/dev/null || sudo apt-get install -yq rsync; mkdir -p ~/tao3d-upload"
+  rsync -az --delete --exclude '.DS_Store' "$PROJECT/data/" "$DEPLOY_HOST:tao3d-upload/data/"
+  rsync -az --delete --exclude '.DS_Store' --exclude '__pycache__' "$PROJECT/scripts/" "$DEPLOY_HOST:tao3d-upload/scripts/"
+  remote "sudo mkdir -p /opt/tao3d && sudo rsync -a --delete ~/tao3d-upload/data/ /opt/tao3d/data/ && sudo rsync -a --delete ~/tao3d-upload/scripts/ /opt/tao3d/scripts/ && { id tao >/dev/null 2>&1 && sudo chown -R tao:tao /opt/tao3d/data /opt/tao3d/scripts || true; }"
 fi
 
 if [[ $SETUP == 1 ]]; then
   step "Setting up the server (first time)"
-  remote "sudo mkdir -p /tmp/tao3d-setup"
-  scp -q "$HERE/server-setup.sh" "$HERE/update-gtfs.sh" "$DEPLOY_HOST:/tmp/tao3d-setup/"
-  remote "sudo DOMAIN='$DOMAIN' LETSENCRYPT_EMAIL='${LETSENCRYPT_EMAIL:-}' GIT_REPO='$GIT_REPO' GIT_BRANCH='$GIT_BRANCH' bash /tmp/tao3d-setup/server-setup.sh"
+  remote "mkdir -p ~/tao3d-upload"
+  scp -q "$HERE/server-setup.sh" "$DEPLOY_HOST:tao3d-upload/"
+  remote "sudo DOMAIN='$DOMAIN' PUBLIC_IP='$PUBLIC_IP' LETSENCRYPT_EMAIL='${LETSENCRYPT_EMAIL:-}' GIT_REPO='$GIT_REPO' GIT_BRANCH='$GIT_BRANCH' bash ~/tao3d-upload/server-setup.sh"
   remote "sudo chown -R tao:tao /opt/tao3d/data /opt/tao3d/scripts"
   exit 0
 fi
