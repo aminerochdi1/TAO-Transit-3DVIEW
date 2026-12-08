@@ -1,8 +1,14 @@
 import http from 'node:http';
 import path from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import express from 'express';
 import { getBoundary } from './boundary.js';
-import { departures, startLive, vehicles } from './live.js';
+import { departures, startLive, timetableFor } from './live.js';
+import { vehiclesOnce, vehiclesStream } from './broadcast.js';
+import { startFileLogs } from './logger.js';
+import { parisNow } from './gtfs.js';
+
+const todayParis = () => parisNow().date;
 
 // Run from the src/ folder (npm scripts do this).
 const ROOT = process.cwd();
@@ -11,7 +17,18 @@ const GTFS_DIR = process.env.GTFS_DIR ?? path.resolve(ROOT, '..', 'gtfs');
 const PORT = Number(process.env.PORT ?? 3000);
 const isProd = process.env.NODE_ENV === 'production';
 
+// Server messages also go to logs/YYYY-MM-DD.log (a new file each day, last 7 days kept).
+startFileLogs(process.env.LOG_DIR ?? path.resolve(ROOT, '..', 'logs'), Number(process.env.LOG_KEEP_DAYS ?? 7));
+
 const app = express();
+
+// API errors in the log (successful requests are not logged: the map polls every few seconds).
+app.use('/api', (req, res, next) => {
+  res.on('finish', () => {
+    if (res.statusCode >= 400) console.warn(`${req.method} ${req.originalUrl} -> ${res.statusCode}`);
+  });
+  next();
+});
 const server = http.createServer(app);
 
 // API
@@ -28,16 +45,34 @@ app.get('/api/boundary', async (_req, res) => {
   }
 });
 
-// Live vehicles (polled from the TAO GTFS-RT feeds by the server).
-app.get('/api/vehicles', (_req, res) => {
-  res.set('Cache-Control', 'no-store').json(vehicles());
-});
+// Live vehicles (read from the TAO GTFS-RT feeds by the server, built once per update):
+// pushed to every open map over one connection each, or answered once (fallback).
+app.get('/api/vehicles/stream', vehiclesStream);
+app.get('/api/vehicles', vehiclesOnce);
 
 // Next departures at a stop (timetable + real-time delays) and the lines serving it.
 app.get('/api/stops/:id/departures', (req, res) => {
   const answer = departures(req.params.id);
   if (!answer) return void res.status(404).json({ error: 'unknown stop' });
   res.set('Cache-Control', 'no-store').json(answer);
+});
+
+// Timetable of a day (YYYYMMDD, default today) for timetable mode and offline use. Compressed;
+// browsers and the offline copy may keep it for an hour before checking again.
+app.get('/api/timetable', async (req, res) => {
+  const date = typeof req.query.date === 'string' ? req.query.date : todayParis();
+  try {
+    const t = await timetableFor(date);
+    if (!t) return void res.status(404).json({ error: 'no timetable for this date' });
+    const etag = `"tt-${date}-${t.bytes}"`;
+    res.set({ ETag: etag, 'Cache-Control': 'public, max-age=3600', Vary: 'Accept-Encoding', 'Content-Type': 'application/json' });
+    if (req.headers['if-none-match'] === etag) return void res.status(304).end();
+    if (/\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''))) res.set('Content-Encoding', 'gzip').send(t.gz);
+    else res.send(gunzipSync(t.gz));
+  } catch (err) {
+    console.error(`Timetable ${date} not built:`, err);
+    res.status(503).json({ error: 'timetable unavailable' });
+  }
 });
 
 void startLive(GTFS_DIR, path.join(DATA_DIR, 'routes.geojson'));

@@ -2,8 +2,10 @@ import { FEEDS } from '../shared/config.js';
 import type { Departure, LiveVehicle, StopDepartures, StopSide, VehiclesResponse } from '../shared/live.js';
 import { stopBaseName } from '../shared/stops.js';
 import { decodeTripUpdates, decodeVehiclePositions, type TripUpdate, type VehiclePosition } from './gtfsrt.js';
-import { loadGtfs, loadTimetable, parisNow, stopGroup, type Gtfs, type Timetable } from './gtfs.js';
+import { loadGtfs, loadTimetable, parisNow, previousDate, stopGroup, type Gtfs, type Timetable } from './gtfs.js';
 import { loadShapes, trackFor } from './tracks.js';
+import { publishVehicles, viewerCount } from './broadcast.js';
+import { timetableExport } from './export.js';
 
 // Live TAO data: polls the GTFS-RT feeds, keeps the latest copy in memory and answers the API.
 // The browser never calls the feeds (they send no CORS header) and many viewers cost one poll.
@@ -34,14 +36,19 @@ async function fetchFeed(url: string): Promise<Buffer> {
 // Poll forever; on failure wait longer each time (up to 5 min), back to normal after a success.
 function poll(name: string, everyMs: number, run: () => Promise<void>): void {
   let delay = everyMs;
+  let failing = false;
   const tick = async () => {
     try {
       await run();
+      if (failing) console.log(`Live feed ${name}: back online`);
+      failing = false;
       delay = everyMs;
       lastError = undefined;
     } catch (err) {
+      failing = true;
       delay = Math.min(delay * 2, MAX_BACKOFF_MS);
       lastError = `${name}: ${(err as Error).message}`;
+      publish();
       console.error(`Live feed ${lastError} (retry in ${Math.round(delay / 1000)} s)`);
     }
     setTimeout(tick, delay).unref();
@@ -57,6 +64,8 @@ function ensureTimetable(gtfsDir: string): void {
   timetableLoading = loadTimetable(gtfsDir, gtfs, date)
     .then((t) => {
       timetable = t;
+      publish();
+      warmTimetables();
       console.log(`Timetable ${date}: ${t.byStop.size} stops, ${t.destination.size} trips, ${Math.round((Date.now() - started) / 1000)} s`);
     })
     .catch((err) => console.error('Timetable not loaded:', err))
@@ -64,7 +73,44 @@ function ensureTimetable(gtfsDir: string): void {
 }
 
 // routesFile: data/routes.geojson, the route lines the map draws (vehicles move along them).
+let gtfsDirUsed = '';
+
+// Compact timetable of a day (YYYYMMDD) for timetable mode: yesterday to 7 days ahead.
+// Undefined when the date is outside that window or the GTFS has no service that day.
+export async function timetableFor(date: string): Promise<{ gz: Buffer; bytes: number; trips: number } | undefined> {
+  if (!gtfs || !/^\d{8}$/.test(date) || !gtfs.services.has(date)) return undefined;
+  const today = parisNow().date;
+  let d = today;
+  const window = new Set([previousDate(today)]);
+  for (let i = 0; i < 8; i++) {
+    window.add(d);
+    d = nextDate(d);
+  }
+  if (!window.has(date)) return undefined;
+  return timetableExport(gtfsDirUsed, gtfs, date, timetable);
+}
+
+// Build the coming days' timetables in the background (one at a time), so "Save for offline" and
+// timetable mode get them at once instead of waiting a few seconds each.
+function warmTimetables(): void {
+  let d = parisNow().date;
+  const dates: string[] = [];
+  for (let i = 0; i < 7; i++) {
+    dates.push(d);
+    d = nextDate(d);
+  }
+  void (async () => {
+    for (const date of dates) await timetableFor(date).catch(() => undefined);
+  })();
+}
+
+function nextDate(date: string): string {
+  const t = new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(4, 6)) - 1, Number(date.slice(6, 8)) + 1));
+  return t.toISOString().slice(0, 10).replace(/-/g, '');
+}
+
 export async function startLive(gtfsDir: string, routesFile: string): Promise<void> {
+  gtfsDirUsed = gtfsDir;
   try {
     loadShapes(routesFile);
   } catch (err) {
@@ -79,9 +125,17 @@ export async function startLive(gtfsDir: string, routesFile: string): Promise<vo
   ensureTimetable(gtfsDir);
   setInterval(() => ensureTimetable(gtfsDir), 60_000).unref();
 
+  // Summary line every 10 minutes (in the terminal and the log file).
+  setInterval(() => {
+    const n = positions?.items.length ?? 0;
+    const age = positions?.feedTime ? Math.round(Date.now() / 1000 - positions.feedTime) : undefined;
+    console.log(`Live: ${n} vehicles in feed${age !== undefined ? ` (feed ${age} s old)` : ''}, ${tripUpdates.size} trip updates, timetable ${timetable?.date ?? 'not loaded'}, ${viewerCount()} viewers connected`);
+  }, 10 * 60_000).unref();
+
   poll('vehicle-positions', POSITIONS_EVERY_MS, async () => {
     const feed = decodeVehiclePositions(await fetchFeed(FEEDS.vehiclePositions));
     positions = { fetchedAt: Date.now(), feedTime: feed.timestamp, items: feed.items };
+    publish();
   });
   poll('trip-updates', TRIP_UPDATES_EVERY_MS, async () => {
     const feed = decodeTripUpdates(await fetchFeed(FEEDS.tripUpdates));
@@ -89,6 +143,7 @@ export async function startLive(gtfsDir: string, routesFile: string): Promise<vo
     for (const tu of feed.items) map.set(tu.trip.tripId!, tu);
     tripUpdates = map;
     tripUpdatesAt = Date.now();
+    publish();
   });
 }
 
@@ -124,6 +179,11 @@ function currentDelay(tu: TripUpdate | undefined, nowS: number): number | undefi
   return undefined;
 }
 
+// Rebuild the vehicles answer once and hand it to every viewer (broadcast.ts).
+function publish(): void {
+  publishVehicles(JSON.stringify(vehicles()));
+}
+
 export function vehicles(): VehiclesResponse {
   const list: LiveVehicle[] = [];
   const nowS = Date.now() / 1000;
@@ -152,7 +212,8 @@ export function vehicles(): VehiclesResponse {
       timestamp: v.timestamp,
     });
   }
-  return { now: Date.now(), fetchedAt: positions?.fetchedAt, feedTime: positions?.feedTime, error: lastError, vehicles: list };
+  // No timestamps of our own here: identical data must give identical JSON (see broadcast.ts).
+  return { feedTime: positions?.feedTime, error: lastError, vehicles: list };
 }
 
 export function departures(stopId: string): StopDepartures | undefined {

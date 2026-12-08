@@ -1,0 +1,11 @@
+# Every Monday at 04:20 (server time), and at the next boot if the server was off then.
+[Unit]
+Description=TAO 3D Viewer: weekly timetable refresh
+
+[Timer]
+OnCalendar=Mon *-*-* 04:20:00
+Persistent=true
+RandomizedDelaySec=10m
+
+[Install]
+WantedBy=timers.target

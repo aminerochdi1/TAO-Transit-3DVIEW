@@ -1,0 +1,26 @@
+# systemd service for the TAO 3D Viewer server. Installed by server-setup.sh as
+# /etc/systemd/system/tao3d.service.
+[Unit]
+Description=TAO 3D Viewer (Node.js server)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=tao
+Group=tao
+WorkingDirectory=/opt/tao3d/app
+Environment=NODE_ENV=production
+Environment=PORT=3000
+# data/, gtfs/ and logs/ are next to app/ (the server's defaults: ../data, ../gtfs, ../logs).
+ExecStart=/usr/bin/node dist/server/index.js
+Restart=always
+RestartSec=5
+# The server needs ~200 MB; reading a day's timetable peaks higher for a few seconds.
+MemoryMax=1G
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=/opt/tao3d/logs
+
+[Install]
+WantedBy=multi-user.target

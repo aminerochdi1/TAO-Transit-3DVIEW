@@ -124,6 +124,9 @@ export async function addNetwork(map: MapLibreMap): Promise<NetworkSummary> {
         type: 'symbol',
         source: 'tao-routes',
         minzoom: 13.5,
+        // Labels are flat symbols drawn over everything, including the 3D trams and buses (shown from
+        // zoom 15.5): stop drawing them once zoomed in that far, where the lines are easy to follow anyway.
+        maxzoom: 16,
         layout: {
           'symbol-placement': 'line',
           'symbol-spacing': 350,

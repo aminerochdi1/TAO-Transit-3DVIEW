@@ -1,16 +1,19 @@
 import type { GeoJSONSource, MapLibreMap } from 'maplibre-gl';
-import type { LiveVehicle, VehiclesResponse } from '../shared/live';
+import type { LiveVehicle, VehiclesMessage, VehiclesResponse } from '../shared/live';
 import { applyLineFilter, VEHICLES_LAYER } from './filter';
 import { distAtTime, KX, KY, pointAt } from '../shared/geo';
 import { LINES, SHAPES } from './network';
 import { addVehicles3d, type Vehicle3dState } from './vehicles3d';
+import { announceOpen } from './layout';
+import { dataMode, hasInternet, modeReason, onModeChange, setLiveDown } from './mode';
+import { scheduledVehicles, today } from './timetable';
 
 // Live vehicles from GET /api/vehicles: big squares with the line number inside. Trams in their line
 // colour (A red, B violet) with a white edge, buses yellow. Each vehicle moves along its route line
 // following the server's timeline (GPS position, then arrive / wait / leave at its next stops).
 // Vehicles the server could not match to a route glide in a straight line between GPS positions.
 
-const POLL_MS = 10_000;
+const POLL_MS = 20_000; // fallback only (the live connection normally pushes updates)
 const FRAME_MS = 100; // redraw rate while squares are moving
 // A square takes about as long to reach its new position as the feed took to send it (clamped).
 const MIN_GLIDE_MS = 5_000;
@@ -200,19 +203,104 @@ export function addVehicles(map: MapLibreMap): void {
   };
   requestAnimationFrame(frame);
 
-  const load = async () => {
-    try {
-      const res = await fetch('/api/vehicles', { cache: 'no-store' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      lastResponse = (await res.json()) as VehiclesResponse;
-      update(lastResponse);
-    } catch (err) {
-      lastResponse = { error: `server: ${(err as Error).message}`, vehicles: lastResponse?.vehicles ?? [] };
-    }
+  const receive = (r: VehiclesResponse) => {
+    lastResponse = r;
+    update(r);
+    for (const fn of listeners) fn(r);
+  };
+  const showError = (message: string) => {
+    lastResponse = { ...lastResponse, error: message, vehicles: lastResponse?.vehicles ?? [] };
     for (const fn of listeners) fn(lastResponse);
   };
-  void load();
-  setInterval(() => void load(), POLL_MS);
+
+  // ---------- Live data ----------
+  // The server pushes each update over one connection per open map (no repeated requests); the browser
+  // reconnects by itself if it drops. Without EventSource support: ask every POLL_MS instead (an
+  // unchanged answer comes back as a body-less 304).
+  let stream: EventSource | undefined;
+  let polling: ReturnType<typeof setInterval> | undefined;
+  let downTimer: ReturnType<typeof setTimeout> | undefined;
+  const LIVE_DOWN_AFTER_MS = 45_000; // live connection down this long: show the timetable meanwhile
+
+  const liveData = (r: VehiclesResponse) => {
+    clearTimeout(downTimer);
+    downTimer = undefined;
+    setLiveDown(false);
+    if (dataMode() === 'live') receive({ ...r, source: 'live' });
+  };
+  const liveTrouble = (message: string) => {
+    if (dataMode() === 'live') showError(message);
+    downTimer ??= setTimeout(() => setLiveDown(true), LIVE_DOWN_AFTER_MS);
+  };
+  const poll = async () => {
+    try {
+      const res = await fetch('/api/vehicles', { cache: 'no-cache' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      liveData({ ...((await res.json()) as VehiclesResponse), now: Number(res.headers.get('X-Server-Time')) || undefined });
+    } catch (err) {
+      liveTrouble(`server: ${(err as Error).message}`);
+    }
+  };
+  const openLive = () => {
+    if (stream || polling) return;
+    if (typeof EventSource === 'undefined') {
+      void poll();
+      polling = setInterval(() => void poll(), POLL_MS);
+      return;
+    }
+    stream = new EventSource('/api/vehicles/stream');
+    stream.addEventListener('vehicles', (e) => {
+      const msg = JSON.parse((e as MessageEvent<string>).data) as VehiclesMessage;
+      liveData({ ...msg.data, now: msg.now });
+    });
+    stream.addEventListener('error', () => {
+      if (stream?.readyState === EventSource.CLOSED) {
+        // The browser gave up reconnecting: fall back to asking.
+        stream = undefined;
+        void poll();
+        polling = setInterval(() => void poll(), POLL_MS);
+      }
+      liveTrouble('server: reconnecting…');
+    });
+  };
+  const closeLive = () => {
+    stream?.close();
+    stream = undefined;
+    clearInterval(polling);
+    polling = undefined;
+    clearTimeout(downTimer);
+    downTimer = undefined;
+  };
+
+  // ---------- Timetable data ----------
+  let timetableTimer: ReturnType<typeof setInterval> | undefined;
+  const TIMETABLE_REFRESH_MS = 15_000; // new trips start, finished ones leave
+  const showTimetable = async () => {
+    const day = await today();
+    if (dataMode() !== 'timetable') return;
+    if (!day) return showError(hasInternet() ? 'timetable unavailable' : 'no internet and no saved timetable');
+    receive({ source: 'timetable', now: Date.now(), vehicles: scheduledVehicles(day) });
+  };
+
+  // ---------- Switching ----------
+  const apply = () => {
+    if (dataMode() === 'live') {
+      clearInterval(timetableTimer);
+      timetableTimer = undefined;
+      openLive();
+      if (lastResponse?.source === 'live') receive(lastResponse); // show the last live data at once
+      return;
+    }
+    // Timetable chosen or no internet: stop the live connection. Live connection down: keep it trying
+    // in the background, so live data comes back by itself.
+    if (modeReason() !== 'live-down') closeLive();
+    if (!timetableTimer) {
+      void showTimetable();
+      timetableTimer = setInterval(() => void showTimetable(), TIMETABLE_REFRESH_MS);
+    }
+  };
+  onModeChange(apply);
+  apply();
 
   // Riding stops when you drag or rotate the map (zooming with the wheel or pinch keeps riding).
   map.on('movestart', (e) => {
@@ -248,6 +336,7 @@ export function startRide(id: string): void {
     map.jumpTo({ zoom: Math.max(map.getZoom(), RIDE_ZOOM) }); // then the zoom is yours (wheel / pinch)
   } else ride = { ...ride, id, heading: undefined };
   document.getElementById('ride-bar')?.removeAttribute('hidden');
+  announceOpen('ride'); // small screens: fold the guide and line filter out of the way
   for (const fn of rideListeners) fn(true);
 }
 

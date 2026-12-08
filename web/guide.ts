@@ -1,5 +1,9 @@
+import type { MapLibreMap } from 'maplibre-gl';
 import type { VehiclesResponse } from '../shared/live';
+import { chooseMode, dataMode, modeReason, onModeChange, type DataMode } from './mode';
+import { saveForOffline, savedAt } from './offline';
 import type { NetworkSummary } from './network';
+import { announceOpen, foldWhenOtherOpens, isCompact } from './layout';
 
 // Map guide card (markup in index.html): fills the line badges from the loaded data and handles collapse.
 
@@ -8,12 +12,20 @@ export function initGuide(): void {
   const toggle = document.getElementById('guide-toggle');
   if (!guide || !toggle) return;
 
-  toggle.addEventListener('click', () => {
-    const collapsed = guide.classList.toggle('collapsed');
+  const setCollapsed = (collapsed: boolean) => {
+    guide.classList.toggle('collapsed', collapsed);
     toggle.textContent = collapsed ? '+' : '−';
     toggle.setAttribute('aria-expanded', String(!collapsed));
     toggle.title = collapsed ? 'Show the map guide' : 'Hide the map guide';
+  };
+  // Phones and short screens: start as a small pill so the map stays visible.
+  if (isCompact()) setCollapsed(true);
+  toggle.addEventListener('click', () => {
+    const collapse = !guide.classList.contains('collapsed');
+    setCollapsed(collapse);
+    if (!collapse) announceOpen('guide');
   });
+  foldWhenOtherOpens('guide', () => setCollapsed(true), { shortDesktop: true });
 }
 
 export function fillGuide(summary: NetworkSummary): void {
@@ -40,8 +52,76 @@ export function showLiveStatus(r: VehiclesResponse): void {
   if (!el) return;
   const trams = r.vehicles.filter((v) => v.mode === 'tram').length;
   const buses = r.vehicles.length - trams;
-  el.textContent = r.vehicles.length ? `${trams} tram · ${buses} bus` : r.error ? 'feed down' : 'none now';
+  el.textContent = r.vehicles.length ? `${trams} tram · ${buses} bus` : r.error ? (r.source === 'timetable' ? 'no timetable' : 'feed down') : 'none now';
   el.classList.toggle('error', !r.vehicles.length && !!r.error);
   const age = r.feedTime ? Math.round(Date.now() / 1000 - r.feedTime) : undefined;
-  el.title = [r.error, age !== undefined ? `Feed updated ${age} s ago` : undefined].filter(Boolean).join(' · ');
+  el.title = r.source === 'timetable'
+    ? ['Positions from the timetable', r.error].filter(Boolean).join(' · ')
+    : [r.error, age !== undefined ? `Feed updated ${age} s ago` : undefined].filter(Boolean).join(' · ');
+}
+
+// Data switch (Live / Timetable) and its status line.
+export function initModeSwitch(): void {
+  const group = document.getElementById('mode-switch');
+  const status = document.getElementById('mode-status');
+  const dot = document.getElementById('data-dot');
+  const label = document.getElementById('guide-live-label');
+  if (!group) return;
+  const render = () => {
+    for (const b of group.querySelectorAll<HTMLButtonElement>('button[data-mode]')) {
+      b.setAttribute('aria-pressed', String(b.dataset.mode === dataMode()));
+    }
+    const reason = modeReason();
+    dot?.classList.toggle('on', dataMode() === 'live');
+    if (label) label.textContent = dataMode() === 'live' ? 'Live' : 'Scheduled';
+    if (status) {
+      status.textContent =
+        reason === 'no-internet' ? 'No internet: showing the timetable'
+          : reason === 'live-down' ? 'Live data unavailable: showing the timetable'
+            : '';
+      status.classList.toggle('error', reason === 'no-internet' || reason === 'live-down');
+    }
+  };
+  group.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-mode]');
+    if (b) chooseMode(b.dataset.mode as DataMode);
+  });
+  onModeChange(render);
+  render();
+}
+
+// "Save for offline" button with progress.
+export function initSaveOffline(map: MapLibreMap): void {
+  const button = document.getElementById('save-offline') as HTMLButtonElement | null;
+  const status = document.getElementById('offline-status');
+  if (!button || !status) return;
+  const mb = (bytes: number) => `${(bytes / 1e6).toFixed(bytes < 1e7 ? 1 : 0)} MB`;
+  const showSaved = () => {
+    const t = savedAt();
+    status.textContent = t ? `Saved ${new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}` : '';
+    button.textContent = t ? 'Update offline copy' : 'Save for offline';
+  };
+  if (!('serviceWorker' in navigator)) {
+    button.disabled = true;
+    status.textContent = 'not supported by this browser';
+    return;
+  }
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    status.classList.remove('error');
+    try {
+      const result = await saveForOffline(map, (p) => {
+        status.textContent = `${Math.round((p.done / p.total) * 100)}% · ${mb(p.bytes)}`;
+      });
+      showSaved();
+      status.textContent += ` · ${mb(result.bytes)}${result.failed ? ` · ${result.failed} files missing` : ''}`;
+      status.title = result.failedUrls.join('\n');
+    } catch (err) {
+      status.textContent = `Not saved: ${(err as Error).message}`;
+      status.classList.add('error');
+    } finally {
+      button.disabled = false;
+    }
+  });
+  showSaved();
 }

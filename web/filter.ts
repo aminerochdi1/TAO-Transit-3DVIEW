@@ -1,5 +1,6 @@
 import type { ExpressionSpecification, FilterSpecification, MapLibreMap } from 'maplibre-gl';
 import { LINE_LAYERS, STOP_LAYERS, type NetworkSummary } from './network';
+import { announceOpen, foldWhenOtherOpens } from './layout';
 
 // Line filter: show or hide each TAO line (routes, their stops, their vehicles).
 // Panel markup in index.html (#lines-panel). The hidden lines are remembered in this browser.
@@ -121,12 +122,19 @@ export function initLineFilter(map: MapLibreMap, summary: NetworkSummary): void 
     else if (act === 'tram' || act === 'bus') setHidden(allLines.filter((l) => l.mode !== act).map((l) => l.ref));
   });
 
-  toggle.addEventListener('click', () => {
-    const collapsed = panel.classList.toggle('collapsed');
+  const setCollapsed = (collapsed: boolean) => {
+    panel.classList.toggle('collapsed', collapsed);
     toggle.textContent = collapsed ? '+' : '−';
     toggle.setAttribute('aria-expanded', String(!collapsed));
     toggle.title = collapsed ? 'Show the line filter' : 'Hide the line filter';
+  };
+  toggle.addEventListener('click', () => {
+    const collapse = !panel.classList.contains('collapsed');
+    setCollapsed(collapse);
+    if (!collapse) announceOpen('lines');
   });
+  // Starting a ride folds the line filter on every screen: the ride bar sits where the open filter would be.
+  foldWhenOtherOpens('lines', () => setCollapsed(true), { shortDesktop: true, always: ['ride'] });
 
   applyLineFilter(map);
 }

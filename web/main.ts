@@ -1,4 +1,4 @@
-import { MapLibreMap, NavigationControl, ScaleControl, setWorkerUrl } from 'maplibre-gl';
+import { AttributionControl, MapLibreMap, NavigationControl, ScaleControl, setWorkerUrl } from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './style.css';
@@ -11,7 +11,9 @@ import { addBuildings } from './buildings';
 import { styleBasemap } from './basemap';
 import { addLandmarks } from './landmarks';
 import { addLocation } from './location';
-import { fillGuide, initGuide, showLiveStatus } from './guide';
+import { isCompact, onCompactChange } from './layout';
+import { fillGuide, initGuide, initModeSwitch, initSaveOffline, showLiveStatus } from './guide';
+import { refreshSavedTimetables, registerServiceWorker } from './offline';
 import { initLineFilter } from './filter';
 import { addVehicles, onVehicles } from './vehicles';
 import { initPopups } from './popups';
@@ -28,6 +30,7 @@ const map = new MapLibreMap({
   pitch: ORLEANS_VIEW.pitch,
   bearing: ORLEANS_VIEW.bearing,
   maxPitch: 85,
+  attributionControl: false, // added below, after the other buttons
 });
 const styleLoaded = map.once('load');
 
@@ -66,6 +69,12 @@ const landmarksReady = Promise.all([styleLoaded, networkReady, boundaryReady]).t
 });
 onVehicles(showLiveStatus);
 
+// Live / Timetable switch and the offline copy (service worker, "Save for offline").
+initModeSwitch();
+initSaveOffline(map);
+registerServiceWorker();
+refreshSavedTimetables();
+
 // Click a vehicle, stop or line for details.
 initPopups(map);
 
@@ -74,6 +83,38 @@ applyAtmosphere(map, document.getElementById('sky')!);
 
 // Live location: the dot keeps moving and the camera follows you (location.ts).
 addLocation(map, document.getElementById('geo-status'));
+
+// Map credits. Wide screens: full line at the bottom right. Below 1100 px they would run under the map
+// guide, so they fold into an (i) button; on phones that button goes in the button column at the top
+// right, where the opened credits have free space. Placed again when the screen size changes.
+let credits: AttributionControl | undefined;
+function placeCredits(): void {
+  if (credits) map.removeControl(credits);
+  credits = new AttributionControl({ compact: window.innerWidth <= 1100 });
+  map.addControl(credits, isCompact() ? 'top-right' : 'bottom-right');
+  // MapLibre opens folded credits by itself when added and whenever a data source brings new credits.
+  // Keep them folded unless you tap the (i) button yourself.
+  const el = map.getContainer().querySelector<HTMLElement>('.maplibregl-ctrl-attrib');
+  if (!el) return;
+  let tappedAt = 0;
+  el.addEventListener('click', () => (tappedAt = performance.now()), true);
+  const fold = () => {
+    if (!el.classList.contains('maplibregl-compact-show') || performance.now() - tappedAt < 1000) return;
+    el.classList.remove('maplibregl-compact-show');
+    el.removeAttribute('open');
+  };
+  new MutationObserver(fold).observe(el, { attributes: true, attributeFilter: ['class', 'open'] });
+  fold();
+}
+placeCredits();
+onCompactChange(placeCredits);
+let wide = window.innerWidth > 1100;
+window.addEventListener('resize', () => {
+  if (wide !== window.innerWidth > 1100) {
+    wide = !wide;
+    placeCredits();
+  }
+});
 
 const status = document.getElementById('status');
 

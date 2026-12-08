@@ -2,8 +2,13 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>TAO 3D Viewer</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#05081a" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <!-- Loader styles inline so the loader shows before the app bundle has loaded. -->
     <style>
       html,
@@ -129,7 +134,14 @@
           <span class="sym sym-bus"></span><span>Bus</span><span class="muted" id="guide-bus-count"></span>
         </div>
         <div class="guide-row">
-          <span class="sq-pair"><i class="sq sq-a" title="Tram A"></i><i class="sq sq-b" title="Tram B"></i><i class="sq sq-bus" title="Bus"></i></span><span>Live</span><span class="muted" id="guide-live">…</span>
+          <span class="sq-pair"><i class="sq sq-a" title="Tram A"></i><i class="sq sq-b" title="Tram B"></i><i class="sq sq-bus" title="Bus"></i></span><span id="guide-live-label">Live</span><span class="muted" id="guide-live">…</span>
+        </div>
+        <div class="guide-row">
+          <span class="dot dot-data" id="data-dot"></span><span>Data</span>
+          <span class="seg" id="mode-switch" role="group" aria-label="Data source">
+            <button type="button" data-mode="live" aria-pressed="true" title="Live positions and delays from TAO">Live</button>
+            <button type="button" data-mode="timetable" aria-pressed="false" title="Positions and times from the timetable (works offline)">Timetable</button>
+          </span>
         </div>
         <div class="guide-row"><span class="dot dot-tram"></span><span>Tram stop</span><span></span></div>
         <div class="guide-row"><span class="dot"></span><span>Bus stop</span><span class="muted">zoom in</span></div>
@@ -139,6 +151,11 @@
       <footer>
         <div id="status"></div>
         <div id="geo-status">Location off</div>
+        <div id="mode-status"></div>
+        <div class="offline-row">
+          <button type="button" class="pill" id="save-offline" title="Download the map and 7 days of timetables to use without internet">Save for offline</button>
+          <span id="offline-status"></span>
+        </div>
       </footer>
     </aside>
     <script type="module" src="./main.ts"></script>

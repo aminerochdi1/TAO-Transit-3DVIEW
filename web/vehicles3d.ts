@@ -9,7 +9,7 @@ import { LINES } from './network';
 // - Trams: an original low-poly model inspired by the Orléans trams (gold body, dark window band, double
 //   doors, rubber bellows between 4 sections, rounded noses, roof equipment).
 // - Buses: a 12 m low-floor city bus (light body, dark windows, doors on the right, wheels, roof unit).
-// No logos or lettering are reproduced. A thin stripe in the line colour tells the lines apart.
+// No logos or lettering are reproduced. A thin stripe in the line colour along the sides tells the lines apart.
 
 export const VEHICLES_3D_LAYER = 'tao-vehicles-3d';
 const MIN_ZOOM = 14.5; // fully shown from 15.5; the square icons fade out between 15 and 16
@@ -100,9 +100,9 @@ function sectionParts(len: number, front: boolean, back: boolean, lineColor: str
   const half = len / 2;
   parts.push({ ring: outline(len, front, back), b: FLOOR, h: TOP, color: C.body });
   parts.push({ ring: outline(len, front, back, 0.03), b: FLOOR - 0.04, h: 0.58, color: C.skirt });
-  // Line-colour stripes: one along each side above the skirt, one along the roof (seen from above).
+  // Line-colour stripe along each side above the skirt. (No roof stripe: seen from above it looked
+  // like the route line showing through the tram.)
   parts.push({ ring: outline(len, front, back, 0.032), b: 0.6, h: 0.7, color: lineColor });
-  parts.push(box(-half + (back ? NOSE : 0.2), half - (front ? NOSE : 0.2), -0.2, 0.2, TOP, TOP + 0.03, lineColor));
   // Side windows and doors, outside the nose areas.
   const x0 = -half + (back ? NOSE + 0.2 : 0.35);
   const x1 = half - (front ? NOSE + 0.2 : 0.35);
@@ -190,7 +190,6 @@ function busParts(lineColor: string): Part[] {
     { ring: body(0), b: F, h: T, color: C.busBody },
     { ring: body(0.03), b: F - 0.05, h: 0.55, color: C.busSkirt },
     { ring: body(0.032), b: 0.58, h: 0.68, color: lineColor },
-    box(x0 + 0.8, x1 - 1.2, -0.2, 0.2, T, T + 0.03, lineColor),
     box(-2.6, 0.9, -0.85, 0.85, T, T + 0.32, C.roofBox), // air-conditioning unit
   ];
   const out = W + 0.035;

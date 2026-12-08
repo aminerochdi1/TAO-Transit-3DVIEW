@@ -20,10 +20,10 @@ export type LiveVehicle = {
   timestamp?: number; // unix seconds of the GPS fix
 };
 
-// GET /api/vehicles
+// GET /api/vehicles (and each message of /api/vehicles/stream, as { now, data })
 export type VehiclesResponse = {
-  now?: number; // ms, server clock (the browser corrects its own clock with it)
-  fetchedAt?: number; // ms, when the server last read the feed
+  now?: number; // ms, server clock when sent (added by the browser from the message or the X-Server-Time header)
+  source?: 'live' | 'timetable'; // set by the browser: timetable = positions from the timetable alone
   feedTime?: number; // unix seconds, feed header timestamp
   error?: string;
   vehicles: LiveVehicle[];
@@ -60,3 +60,6 @@ export type StopDepartures = {
   timetableReady: boolean;
   realtimeAt?: number; // ms, when trip-updates were last read
 };
+
+// One message of GET /api/vehicles/stream (event "vehicles").
+export type VehiclesMessage = { now: number; data: VehiclesResponse };

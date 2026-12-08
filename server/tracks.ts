@@ -48,6 +48,13 @@ function stopDistances(gtfs: Gtfs, shapeId: string, line: Polyline, stops: TripS
 }
 
 // nextStops: the stops covered by the timeline, with their distance along the line (for "next stop" display).
+// Distance of each of a trip's stops along its route line (metres), or undefined if its line is unknown.
+export function tripStopDistances(gtfs: Gtfs, tripId: string, stops: TripStop[]): number[] | undefined {
+  const trip = gtfs.trips.get(tripId);
+  const line = trip ? shapes.get(trip.shapeId) : undefined;
+  return trip && line ? stopDistances(gtfs, trip.shapeId, line, stops) : undefined;
+}
+
 export type Track = { shapeId: string; frames: [number, number][]; nextStops: { name: string; dist: number }[] };
 
 export function trackFor(

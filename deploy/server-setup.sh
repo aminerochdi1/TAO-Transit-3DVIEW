@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# One-time setup of a fresh Ubuntu 24.04 server for the TAO 3D Viewer. Run by deploy.sh --setup
+# (as root, with DOMAIN, LETSENCRYPT_EMAIL, GIT_REPO, GIT_BRANCH set). Safe to run again.
+#
+# Result:
+#   /opt/tao3d/app      the git repository (this folder's parent), built
+#   /opt/tao3d/data     map data (uploaded by deploy.sh --data)
+#   /opt/tao3d/gtfs     TAO timetable (downloaded here, refreshed weekly)
+#   /opt/tao3d/scripts  data scripts (uploaded by deploy.sh --data)
+#   /opt/tao3d/logs     app logs, one file per day
+#   service tao3d (Node.js on 127.0.0.1:3000) behind nginx with a Let's Encrypt certificate
+set -euo pipefail
+
+: "${DOMAIN:?DOMAIN is not set}"
+: "${LETSENCRYPT_EMAIL:?LETSENCRYPT_EMAIL is not set}"
+: "${GIT_REPO:?GIT_REPO is not set}"
+GIT_BRANCH="${GIT_BRANCH:-main}"
+BASE=/opt/tao3d
+step() { echo; echo "==> $*"; }
+
+step "System packages"
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -q
+apt-get install -yq ca-certificates curl git nginx certbot python3-certbot-nginx python3 unzip rsync ufw
+
+step "Node.js 22 (NodeSource)"
+if ! command -v node >/dev/null || [[ "$(node -p 'process.versions.node.split(".")[0]')" -lt 22 ]]; then
+  curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
+  apt-get install -yq nodejs
+fi
+node -e 'const [a,b]=process.versions.node.split(".").map(Number); if (a<22||(a===22&&b<12)) { console.error("Node.js 22.12 or later needed, found "+process.versions.node); process.exit(1); }'
+echo "node $(node -v), npm $(npm -v)"
+
+step "User and folders"
+id tao >/dev/null 2>&1 || useradd --system --home-dir "$BASE" --shell /usr/sbin/nologin tao
+mkdir -p "$BASE"/{data,gtfs,logs,scripts}
+chown tao:tao "$BASE" "$BASE"/{data,gtfs,logs,scripts}
+
+step "App code ($GIT_REPO, $GIT_BRANCH)"
+if [[ ! -d "$BASE/app/.git" ]]; then
+  sudo -u tao git clone --branch "$GIT_BRANCH" "$GIT_REPO" "$BASE/app"
+else
+  sudo -u tao git -C "$BASE/app" fetch origin "$GIT_BRANCH"
+  sudo -u tao git -C "$BASE/app" reset --hard "origin/$GIT_BRANCH"
+fi
+chmod +x "$BASE/app/deploy/"*.sh
+
+step "Map data"
+for f in routes.geojson stops.geojson landmarks.geojson orleans-metropole.geojson; do
+  [[ -f "$BASE/data/$f" ]] || echo "WARNING: $BASE/data/$f missing: run deploy.sh --data from your Mac"
+done
+[[ -d "$BASE/data/buildings" ]] || echo "WARNING: $BASE/data/buildings missing (3D buildings): run deploy.sh --data"
+
+step "Timetable (GTFS)"
+NO_RESTART=1 "$BASE/app/deploy/update-gtfs.sh" --force
+
+step "Build"
+sudo -u tao bash -c "cd '$BASE/app' && npm ci --no-audit --no-fund && npm run build"
+
+step "Service"
+cp "$BASE/app/deploy/tao3d.service" /etc/systemd/system/tao3d.service
+cp "$BASE/app/deploy/tao3d-gtfs.service" /etc/systemd/system/tao3d-gtfs.service
+cp "$BASE/app/deploy/tao3d-gtfs.timer" /etc/systemd/system/tao3d-gtfs.timer
+systemctl daemon-reload
+systemctl enable --now tao3d
+systemctl enable --now tao3d-gtfs.timer
+systemctl restart tao3d
+
+step "nginx"
+sed "s/DOMAIN/$DOMAIN/g" "$BASE/app/deploy/nginx-tao3d.conf" > /etc/nginx/sites-available/tao3d
+ln -sf /etc/nginx/sites-available/tao3d /etc/nginx/sites-enabled/tao3d
+rm -f /etc/nginx/sites-enabled/default
+nginx -t
+systemctl reload nginx
+
+step "Firewall (SSH, HTTP, HTTPS only)"
+ufw allow OpenSSH
+ufw allow 'Nginx Full'
+ufw --force enable
+
+step "HTTPS certificate (Let's Encrypt) for $DOMAIN"
+# Needs the domain's DNS to point to this server already. certbot renews it automatically.
+certbot --nginx -d "$DOMAIN" --non-interactive --agree-tos -m "$LETSENCRYPT_EMAIL" --redirect
+
+step "Check"
+for _ in $(seq 1 30); do
+  if curl -fsS "https://$DOMAIN/api/health" >/dev/null; then
+    echo "OK: https://$DOMAIN is up"
+    exit 0
+  fi
+  sleep 2
+done
+echo "The app did not answer on https://$DOMAIN/api/health: see journalctl -u tao3d -n 50"
+exit 1

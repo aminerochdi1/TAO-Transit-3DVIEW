@@ -3,6 +3,8 @@ import type { StopDepartures, StopSide } from '../shared/live';
 import { showOnlyLine, VEHICLES_LAYER } from './filter';
 import { compareLines, LINES } from './network';
 import { startRide, vehicleById, vehiclesOnLine } from './vehicles';
+import { dataMode, hasInternet } from './mode';
+import { scheduledDepartures, today } from './timetable';
 import { VEHICLES_3D_LAYER } from './vehicles3d';
 
 // Click a vehicle, a stop or a line to see its details in a popup.
@@ -53,8 +55,10 @@ function vehicleHtml(id: string): string {
   return `
     <header>${lineChip(v.line)}<h3>${v.mode === 'tram' ? 'Tram' : 'Bus'} ${esc(v.line)}</h3></header>
     ${v.destination ? `<p>To <strong>${esc(v.destination)}</strong></p>` : ''}
-    <p>${delayText(v.delay) || '<span class="muted">No delay information</span>'}</p>
-    <p class="muted">Vehicle ${esc(v.id)}${age !== undefined ? ` · position ${age < 90 ? `${age} s` : `${Math.round(age / 60)} min`} old` : ''}</p>
+    ${v.id.startsWith('tt:')
+      ? '<p class="muted">Timetable position (not live)</p>'
+      : `<p>${delayText(v.delay) || '<span class="muted">No delay information</span>'}</p>
+    <p class="muted">Vehicle ${esc(v.id)}${age !== undefined ? ` · position ${age < 90 ? `${age} s` : `${Math.round(age / 60)} min`} old` : ''}</p>`}
     <button type="button" class="pill" data-ride="${esc(v.id)}">Ride along</button>`;
 }
 
@@ -103,11 +107,11 @@ function stopHtml(d: StopDepartures, sideId: string): string {
     <div class="chips wrap">${lines}</div>
     ${sides.length > 1 ? `<p class="muted small">Which way are you going?</p><div class="sides">${buttons}</div>` : ''}
     ${rows ? `<ul class="departures">${rows}</ul>` : `<p class="muted">${empty}</p>`}
-    <p class="muted small"><span class="live-dot"></span>real time · other times from the timetable</p>`;
+    <p class="muted small">${d.sides.some((x) => x.departures.some((dep) => dep.realtime)) ? '<span class="live-dot"></span>real time · other times from the timetable' : 'Times from the timetable'}</p>`;
 }
 
 export function initPopups(map: MapLibreMap): void {
-  const popup = new Popup({ className: 'tao-popup', maxWidth: '320px', focusAfterOpen: false });
+  const popup = new Popup({ className: 'tao-popup', maxWidth: 'min(320px, calc(100vw - 24px))', focusAfterOpen: false });
   let refreshTimer: ReturnType<typeof setInterval> | undefined;
   popup.on('close', () => clearInterval(refreshTimer));
 
@@ -129,11 +133,25 @@ export function initPopups(map: MapLibreMap): void {
     popup.setLngLat(lngLat)
       .setHTML(`<header><h3>${esc(name)}</h3></header><p class="muted">Loading departures…</p>`)
       .addTo(map);
+    // Timetable mode, or the server cannot be reached: departures from the timetable (saved copy offline).
+    const fromTimetable = async (): Promise<StopDepartures | undefined> => {
+      const day = await today();
+      return day ? scheduledDepartures(day, stopId) : undefined;
+    };
     const load = async () => {
       try {
-        const res = await fetch(`/api/stops/${encodeURIComponent(stopId)}/departures`, { cache: 'no-store' });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        stopData = (await res.json()) as StopDepartures;
+        let data: StopDepartures | undefined;
+        if (dataMode() === 'live') {
+          try {
+            const res = await fetch(`/api/stops/${encodeURIComponent(stopId)}/departures`, { cache: 'no-store' });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            data = (await res.json()) as StopDepartures;
+          } catch {
+            data = await fromTimetable();
+          }
+        } else data = await fromTimetable();
+        if (!data) throw new Error(hasInternet() ? 'not served today' : 'no saved timetable');
+        stopData = data;
         showSide();
       } catch (err) {
         if (popup.isOpen()) popup.setHTML(`<header><h3>${esc(name)}</h3></header><p class="error">Departures unavailable (${esc((err as Error).message)})</p>`);

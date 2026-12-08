@@ -1,0 +1,9 @@
+# Weekly timetable refresh (see update-gtfs.sh). Installed by server-setup.sh.
+[Unit]
+Description=TAO 3D Viewer: download the latest TAO timetable
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tao3d/app/deploy/update-gtfs.sh
