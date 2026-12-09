@@ -1,0 +1,57 @@
+name: Wrong live data
+description: A tram or bus is in the wrong place, frozen, or departure times do not match TAO's own displays.
+title: "[Data]: "
+labels: ["live data"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Live positions and times come from TAO's real-time feeds, which usually reach us 1 to 2 minutes late.
+        Please report differences larger than that.
+  - type: dropdown
+    id: problem
+    attributes:
+      label: Problem
+      options:
+        - Vehicle in the wrong place
+        - Vehicle frozen (not moving)
+        - Vehicle going the wrong way
+        - Departure time different from the stop display or TAO app
+        - Vehicle missing from the map
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: line
+    attributes:
+      label: Line
+      placeholder: "A, B, 1, 20, ..."
+    validations:
+      required: true
+  - type: input
+    id: stop
+    attributes:
+      label: Stop or place
+      placeholder: "Place du Martroi, towards Jules Verne"
+    validations:
+      required: true
+  - type: input
+    id: when
+    attributes:
+      label: Date and time
+      placeholder: "2026-12-09 17:40"
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What did you see, and what was right?
+      placeholder: "The app said 3 min, the stop display said 6 min."
+    validations:
+      required: true
+  - type: upload
+    id: screenshot
+    attributes:
+      label: Screenshot
+    validations:
+      required: false

@@ -1,0 +1,71 @@
+name: Bug report
+description: Something in the app does not work or looks wrong.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. For wrong vehicle positions or departure times, use "Wrong live data" instead.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what you saw instead.
+      placeholder: "I tapped the stop Place du Martroi and the departures list stayed empty."
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the map
+        2. Tap ...
+        3. See ...
+    validations:
+      required: false
+  - type: dropdown
+    id: device
+    attributes:
+      label: Device
+      options:
+        - Phone
+        - Tablet
+        - Computer
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and system
+      placeholder: "Safari on iOS 19, Chrome 140 on Windows 11"
+    validations:
+      required: true
+  - type: dropdown
+    id: data-mode
+    attributes:
+      label: Data mode
+      description: In the map guide, "Data" row.
+      options:
+        - Live
+        - Timetable
+        - Offline (no internet)
+        - Not sure
+    validations:
+      required: false
+  - type: upload
+    id: screenshot
+    attributes:
+      label: Screenshot
+      description: A screenshot of the problem helps a lot.
+    validations:
+      required: false
+  - type: textarea
+    id: console
+    attributes:
+      label: Console errors (optional)
+      description: Errors from the browser's developer console, if you can open it.
+      render: shell
+    validations:
+      required: false
