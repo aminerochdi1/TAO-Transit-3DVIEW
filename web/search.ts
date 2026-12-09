@@ -1,4 +1,4 @@
-import type { MapLibreMap } from 'maplibre-gl';
+import type { Map as MapboxMap } from 'mapbox-gl';
 import { distanceM, STOP_GROUP_M, stopBaseName } from '../shared/stops';
 import { compareLines, LINES } from './network';
 import { openStop } from './popups';
@@ -79,7 +79,7 @@ function chips(lines: string[]): string {
     .join('');
 }
 
-export async function initSearch(map: MapLibreMap): Promise<void> {
+export async function initSearch(map: MapboxMap): Promise<void> {
   const input = document.getElementById('search-input') as HTMLInputElement | null;
   const list = document.getElementById('search-results');
   if (!input || !list) return;

@@ -1,4 +1,4 @@
-import type { MapLibreMap } from 'maplibre-gl';
+import type { Map as MapboxMap } from 'mapbox-gl';
 import type { VehiclesResponse } from '../shared/live';
 import { chooseMode, dataMode, modeReason, onModeChange, type DataMode } from './mode';
 import { saveForOffline, savedAt } from './offline';
@@ -91,7 +91,7 @@ export function initModeSwitch(): void {
 }
 
 // "Save for offline" button with progress.
-export function initSaveOffline(map: MapLibreMap): void {
+export function initSaveOffline(map: MapboxMap): void {
   const button = document.getElementById('save-offline') as HTMLButtonElement | null;
   const status = document.getElementById('offline-status');
   if (!button || !status) return;

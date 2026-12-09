@@ -96,9 +96,11 @@ export function trackFor(
   let i = dists.findIndex((d) => d > snap.dist - AT_STOP_M);
   if (i < 0) return { shapeId: trip.shapeId, frames, nextStops: [] }; // past the last stop: stay where it is
   const nextStops: { name: string; dist: number }[] = [];
-  for (let n = 0; i < stops.length && n < STOPS_AHEAD; i++, n++) {
+  // Timeline to the end of the trip, so the vehicle keeps moving on schedule (plus its delay) when TAO
+  // sends no fresh position for a while. Only the first STOPS_AHEAD stops are listed as next stops.
+  for (let n = 0; i < stops.length; i++, n++) {
     const d = Math.max(dists[i], frames[frames.length - 1][1]);
-    nextStops.push({ name: gtfs.stops.get(stops[i].stopId)?.name ?? '', dist: Math.round(d) });
+    if (n < STOPS_AHEAD) nextStops.push({ name: gtfs.stops.get(stops[i].stopId)?.name ?? '', dist: Math.round(d) });
     const { arr, dep } = expected(i);
     const [lastT, lastD] = frames[frames.length - 1];
     const travel = (d - lastD) / maxSpeed;

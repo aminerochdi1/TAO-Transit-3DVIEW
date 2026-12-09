@@ -90,7 +90,6 @@
         <img class="fill" src="/tao-logo-white.png" alt="TAO Orléans Métropole" />
       </div>
     </div>
-    <div id="sky"></div>
     <div id="map"></div>
     <div id="search" role="search">
       <input id="search-input" type="search" placeholder="Search a stop or station" autocomplete="off" spellcheck="false"
@@ -141,6 +140,23 @@
           <span class="seg" id="mode-switch" role="group" aria-label="Data source">
             <button type="button" data-mode="live" aria-pressed="true" title="Live positions and delays from TAO">Live</button>
             <button type="button" data-mode="timetable" aria-pressed="false" title="Positions and times from the timetable (works offline)">Timetable</button>
+          </span>
+        </div>
+        <div class="guide-row stack">
+          <span class="sym sym-light"></span><span>Light</span>
+          <span class="seg" id="map-light" role="group" aria-label="Map light">
+            <button type="button" data-value="auto" aria-pressed="false" title="Follows the time of day in Orléans">Auto</button>
+            <button type="button" data-value="day" aria-pressed="false">Day</button>
+            <button type="button" data-value="dusk" aria-pressed="false">Dusk</button>
+            <button type="button" data-value="night" aria-pressed="true">Night</button>
+          </span>
+        </div>
+        <div class="guide-row stack">
+          <span class="sym sym-look"></span><span>Map</span>
+          <span class="seg" id="map-look" role="group" aria-label="Map look">
+            <button type="button" data-value="default" aria-pressed="true">Standard</button>
+            <button type="button" data-value="faded" aria-pressed="false">Faded</button>
+            <button type="button" data-value="monochrome" aria-pressed="false" title="Monochrome">Mono</button>
           </span>
         </div>
         <div class="guide-row"><span class="dot dot-tram"></span><span>Tram stop</span><span></span></div>

@@ -1,4 +1,5 @@
-import type { MapLibreMap } from 'maplibre-gl';
+import type { Map as MapboxMap } from 'mapbox-gl';
+import { LABEL_FONT } from './basemapchoice';
 
 // Names of cathedrals, churches, museums and monuments, shown next to their buildings.
 // data/landmarks.geojson is built by scripts/build_buildings.py from BD TOPO "zone d'activité ou d'intérêt"
@@ -7,7 +8,7 @@ import type { MapLibreMap } from 'maplibre-gl';
 export const LANDMARK_LABELS_LAYER = 'tao-landmark-labels';
 
 // Call after the style has loaded (main.ts waits for the map 'load' event and the network layers).
-export function addLandmarks(map: MapLibreMap): void {
+export function addLandmarks(map: MapboxMap): void {
   if (map.getSource('tao-landmarks')) return;
   map.addSource('tao-landmarks', {
     type: 'geojson',
@@ -21,7 +22,7 @@ export function addLandmarks(map: MapLibreMap): void {
     minzoom: 14,
     layout: {
       'text-field': ['get', 'name'],
-      'text-font': ['Metropolis Regular', 'Noto Sans Regular'],
+      'text-font': LABEL_FONT,
       'text-size': ['interpolate', ['linear'], ['zoom'], 14, 11, 17, 14],
       'text-max-width': 9,
       'text-letter-spacing': 0.02,

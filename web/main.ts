@@ -1,10 +1,10 @@
-import { AttributionControl, MapLibreMap, NavigationControl, ScaleControl, setWorkerUrl } from 'maplibre-gl';
-import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import 'maplibre-gl/dist/maplibre-gl.css';
+import mapboxgl, { AttributionControl, NavigationControl, ScaleControl } from 'mapbox-gl';
+import 'mapbox-gl/dist/mapbox-gl.css';
 import './style.css';
-import { BASEMAP_STYLE, ORLEANS_VIEW } from '../shared/config';
+import { BASEMAP_STYLE, MAPBOX, MAX_PITCH, ORLEANS_VIEW } from '../shared/config';
+import { USE_MAPBOX } from './basemapchoice';
 import { lockToBoundary, placeBoundaryUnder3d } from './boundary';
-import { applyAtmosphere } from './atmosphere';
+import { applyAtmosphere, makeLayersGlow, placeUnderMapbox3d } from './atmosphere';
 import { hideLoaderWhenReady } from './loader';
 import { addNetwork } from './network';
 import { addBuildings } from './buildings';
@@ -18,26 +18,39 @@ import { initLineFilter } from './filter';
 import { addVehicles, onVehicles } from './vehicles';
 import { initPopups } from './popups';
 import { initSearch } from './search';
+import { applyMapStyle, initMapStyle } from './mapstyle';
 
-// MapLibre 6 looks for its worker next to its own bundle, which Vite moves. Point it at the real file.
-setWorkerUrl(maplibreWorkerUrl);
-
-const map = new MapLibreMap({
+// Base map: Mapbox Standard (night) when online. Without internet, the free Dark Matter map, which is
+// the one "Save for offline" keeps (Mapbox's terms do not allow keeping their map for offline use).
+const online = USE_MAPBOX;
+const map = new mapboxgl.Map({
   container: 'map',
-  style: BASEMAP_STYLE,
+  accessToken: import.meta.env.VITE_MAPBOX_TOKEN,
+  // Online: our own (empty) style that imports Mapbox Standard as "basemap", so the base map can be
+  // swapped (Satellite) without touching our layers. Glyphs: fonts for our own labels.
+  style: online
+    ? {
+        version: 8,
+        glyphs: 'mapbox://fonts/mapbox/{fontstack}/{range}.pbf',
+        imports: [{ id: 'basemap', url: MAPBOX.style, config: MAPBOX.config }],
+        sources: {},
+        layers: [],
+      }
+    : BASEMAP_STYLE,
   center: ORLEANS_VIEW.center,
   zoom: ORLEANS_VIEW.zoom,
   pitch: ORLEANS_VIEW.pitch,
   bearing: ORLEANS_VIEW.bearing,
-  maxPitch: 85,
+  maxPitch: MAX_PITCH,
   attributionControl: false, // added below, after the other buttons
+  logoPosition: 'bottom-right', // bottom left is under the map guide
 });
 const styleLoaded = map.once('load');
 
 // Handle for debugging in the browser console (window.taoMap).
-(window as unknown as { taoMap: MapLibreMap }).taoMap = map;
+(window as unknown as { taoMap: mapboxgl.Map }).taoMap = map;
 
-map.addControl(new NavigationControl({ visualizePitch: true }), 'top-right');
+map.addControl(new NavigationControl({ visualizePitch: MAX_PITCH > 0 }), 'top-right');
 map.addControl(new ScaleControl(), 'bottom-right');
 
 // Blue water, green grass/parks/woods on the dark base map.
@@ -66,6 +79,9 @@ const landmarksReady = Promise.all([styleLoaded, networkReady, boundaryReady]).t
   addLandmarks(map);
   addVehicles(map);
   placeBoundaryUnder3d(map);
+  placeUnderMapbox3d(map);
+  makeLayersGlow(map);
+  applyMapStyle(); // saved light, look and 3D choices, now that our layers exist
 });
 onVehicles(showLiveStatus);
 
@@ -78,8 +94,11 @@ refreshSavedTimetables();
 // Click a vehicle, stop or line for details.
 initPopups(map);
 
-// Sky above the horizon and lighting for 3D buildings.
-applyAtmosphere(map, document.getElementById('sky')!);
+// Map style rows in the guide (light and look of the Mapbox map).
+initMapStyle(map);
+
+// Night sky and fog (Mapbox Standard brings its own; set here for the offline map).
+applyAtmosphere(map);
 
 // Live location: the dot keeps moving and the camera follows you (location.ts).
 addLocation(map, document.getElementById('geo-status'));
@@ -92,15 +111,15 @@ function placeCredits(): void {
   if (credits) map.removeControl(credits);
   credits = new AttributionControl({ compact: window.innerWidth <= 1100 });
   map.addControl(credits, isCompact() ? 'top-right' : 'bottom-right');
-  // MapLibre opens folded credits by itself when added and whenever a data source brings new credits.
+  // Mapbox opens folded credits by itself when added and whenever a data source brings new credits.
   // Keep them folded unless you tap the (i) button yourself.
-  const el = map.getContainer().querySelector<HTMLElement>('.maplibregl-ctrl-attrib');
+  const el = map.getContainer().querySelector<HTMLElement>('.mapboxgl-ctrl-attrib');
   if (!el) return;
   let tappedAt = 0;
   el.addEventListener('click', () => (tappedAt = performance.now()), true);
   const fold = () => {
-    if (!el.classList.contains('maplibregl-compact-show') || performance.now() - tappedAt < 1000) return;
-    el.classList.remove('maplibregl-compact-show');
+    if (!el.classList.contains('mapboxgl-compact-show') || performance.now() - tappedAt < 1000) return;
+    el.classList.remove('mapboxgl-compact-show');
     el.removeAttribute('open');
   };
   new MutationObserver(fold).observe(el, { attributes: true, attributeFilter: ['class', 'open'] });
@@ -139,6 +158,14 @@ setInterval(() => void showServerStatus(), STATUS_INTERVAL_MS);
 // Loader: hide once the boundary, building and network layers are added and the map has finished drawing them.
 const mapReady = (async () => {
   await Promise.all([boundaryReady, networkReady, buildingsReady, landmarksReady]);
-  await map.once('idle');
+  // Wait until everything in view is loaded: base map tiles and our 3D buildings tiles
+  // (/data/buildings). Not the 'idle' event: moving vehicles update the map 10 times a second, so
+  // 'idle' can take a long time. The loader itself gives up after 20 s (loader.ts).
+  const ready = () =>
+    map.areTilesLoaded() && (!map.getSource('tao-buildings') || map.isSourceLoaded('tao-buildings'));
+  while (!ready()) await new Promise((r) => setTimeout(r, 150));
 })();
-void hideLoaderWhenReady([mapReady, firstStatus]);
+
+// First vehicles from the server (live or timetable), so the map opens with them already on it.
+const firstVehicles = new Promise<void>((resolve) => onVehicles(() => resolve()));
+void hideLoaderWhenReady([mapReady, firstStatus, firstVehicles]);

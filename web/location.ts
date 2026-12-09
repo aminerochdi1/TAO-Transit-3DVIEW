@@ -1,4 +1,4 @@
-import { GeolocateControl, type MapLibreMap } from 'maplibre-gl';
+import { GeolocateControl, type Map as MapboxMap } from 'mapbox-gl';
 
 // "Where am I": live position that keeps updating, with the camera following you.
 // Tap the target button to start. Dragging the map pauses following (the dot keeps moving);
@@ -10,7 +10,7 @@ const APPROX_M = 100;
 // Zoom used on the first fix, so you see your street.
 const FOLLOW_ZOOM = 17;
 
-export function addLocation(map: MapLibreMap, statusEl: HTMLElement | null): GeolocateControl {
+export function addLocation(map: MapboxMap, statusEl: HTMLElement | null): GeolocateControl {
   const geolocate = new GeolocateControl({
     positionOptions: {
       enableHighAccuracy: true, // ask for GPS, not just Wi-Fi/IP
@@ -19,10 +19,8 @@ export function addLocation(map: MapLibreMap, statusEl: HTMLElement | null): Geo
     },
     trackUserLocation: true,
     showAccuracyCircle: true,
-    // Follow by moving the center only: keep the current zoom, tilt and rotation instead of
-    // zooming to the accuracy circle on every update.
-    zoomToUserAccuracy: false,
-    fitBoundsOptions: { linear: true, duration: 800 },
+    // Following moves the camera to the accuracy circle on each update: never closer than street level.
+    fitBoundsOptions: { linear: true, duration: 800, maxZoom: FOLLOW_ZOOM },
   });
   map.addControl(geolocate, 'top-right');
 

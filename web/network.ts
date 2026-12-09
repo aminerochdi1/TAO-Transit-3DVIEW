@@ -1,10 +1,11 @@
-import type { ExpressionSpecification, MapLibreMap } from 'maplibre-gl';
+import type { ExpressionSpecification, Map as MapboxMap } from 'mapbox-gl';
+import { LABEL_FONT } from './basemapchoice';
 import { polyline, type Polyline } from '../shared/geo';
 import { BUILDINGS_LAYER, FIRST_LAYER_ABOVE_BUILDINGS } from './buildings';
 
 // TAO network layers from data/routes.geojson and data/stops.geojson (built by scripts/build_network.py).
 
-const FONT = ['Metropolis Regular', 'Noto Sans Regular'];
+const FONT = LABEL_FONT;
 const CASING = '#0b0d12';
 
 const byZoom = (z10: number, z14: number, z17: number): ExpressionSpecification =>
@@ -66,7 +67,7 @@ function summarize(routes: RoutesCollection): NetworkSummary {
   };
 }
 
-export async function addNetwork(map: MapLibreMap): Promise<NetworkSummary> {
+export async function addNetwork(map: MapboxMap): Promise<NetworkSummary> {
   const res = await fetch('/data/routes.geojson');
   if (!res.ok) throw new Error(`routes.geojson: ${res.status} (run scripts/build_network.py)`);
   const routes = (await res.json()) as RoutesCollection;
@@ -76,7 +77,7 @@ export async function addNetwork(map: MapLibreMap): Promise<NetworkSummary> {
       if (map.getSource('tao-routes')) return resolve();
 
       map.addSource('tao-routes', { type: 'geojson', data: routes as never });
-      // MapLibre loads GeoJSON URLs in a worker, which needs an absolute URL.
+      // Mapbox loads GeoJSON URLs in a worker, which needs an absolute URL.
       map.addSource('tao-stops', { type: 'geojson', data: new URL('/data/stops.geojson', location.href).href });
 
       const lineLayout = { 'line-join': 'round', 'line-cap': 'round' } as const;

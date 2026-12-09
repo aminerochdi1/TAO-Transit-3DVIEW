@@ -1,10 +1,10 @@
-import type { GeoJSONSource, MapLibreMap } from 'maplibre-gl';
+import type { GeoJSONSource, Map as MapboxMap } from 'mapbox-gl';
 import { KX, KY, pointAt, type Polyline } from '../shared/geo';
 import { isLineVisible } from './filter';
 import { FIRST_LAYER_ABOVE_BUILDINGS } from './buildings';
 import { LINES } from './network';
 
-// 3D vehicles, built from stacked MapLibre fill-extrusions so they light and hide behind buildings like
+// 3D vehicles, built from stacked Mapbox fill-extrusions so they light and hide behind buildings like
 // the rest of the 3D city. Each body section is placed on the route line at its own distance and angle.
 // - Trams: an original low-poly model inspired by the Orléans trams (gold body, dark window band, double
 //   doors, rubber bellows between 4 sections, rounded noses, roof equipment).
@@ -226,7 +226,7 @@ function busParts(lineColor: string): Part[] {
   return parts;
 }
 
-export function addVehicles3d(map: MapLibreMap): (vehicles: Vehicle3dState[]) => void {
+export function addVehicles3d(map: MapboxMap): (vehicles: Vehicle3dState[]) => void {
   map.addSource('tao-vehicles-3d', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   map.addLayer({
     id: VEHICLES_3D_LAYER,
@@ -237,8 +237,7 @@ export function addVehicles3d(map: MapLibreMap): (vehicles: Vehicle3dState[]) =>
       'fill-extrusion-color': ['get', 'c'],
       'fill-extrusion-base': ['get', 'b'],
       'fill-extrusion-height': ['get', 'h'],
-      // Max 0.97 like the buildings: sky.ts treats only fully opaque pixels as ground.
-      'fill-extrusion-opacity': ['interpolate', ['linear'], ['zoom'], MIN_ZOOM, 0, MIN_ZOOM + 1, 0.97],
+      'fill-extrusion-opacity': ['interpolate', ['linear'], ['zoom'], MIN_ZOOM, 0, MIN_ZOOM + 1, 1],
       'fill-extrusion-vertical-gradient': true,
     },
   }, map.getLayer(FIRST_LAYER_ABOVE_BUILDINGS) ? FIRST_LAYER_ABOVE_BUILDINGS : undefined);

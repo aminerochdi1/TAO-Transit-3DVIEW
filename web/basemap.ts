@@ -1,7 +1,7 @@
-import type { MapLibreMap } from 'maplibre-gl';
+import type { Map as MapboxMap } from 'mapbox-gl';
 
-type PaintProperty = Parameters<MapLibreMap['setPaintProperty']>[1];
-type PaintValue = Parameters<MapLibreMap['setPaintProperty']>[2];
+type PaintProperty = Parameters<MapboxMap['setPaintProperty']>[1];
+type PaintValue = Parameters<MapboxMap['setPaintProperty']>[2];
 
 // Colour tweaks on the "Dark Matter" base map (OpenMapTiles schema): blue water, green grass/parks/woods.
 // Night tones, so they stay in the dark theme. Layer ids below are those of the Dark Matter style.
@@ -13,7 +13,7 @@ const GRASS = '#1e3b28';
 const PARK = '#22432c';
 const WOOD = '#1a3322';
 
-export function styleBasemap(map: MapLibreMap): void {
+export function styleBasemap(map: MapboxMap): void {
   const apply = () => {
     const setPaint = (layer: string, prop: PaintProperty, value: PaintValue) => {
       if (map.getLayer(layer)) map.setPaintProperty(layer, prop, value);

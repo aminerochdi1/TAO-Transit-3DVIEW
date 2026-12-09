@@ -1,4 +1,6 @@
-import type { GeoJSONSource, MapLibreMap } from 'maplibre-gl';
+import type { GeoJSONSource, Map as MapboxMap } from 'mapbox-gl';
+import { MAX_PITCH } from '../shared/config';
+import { LABEL_FONT } from './basemapchoice';
 import type { LiveVehicle, VehiclesMessage, VehiclesResponse } from '../shared/live';
 import { applyLineFilter, VEHICLES_LAYER } from './filter';
 import { distAtTime, KX, KY, pointAt } from '../shared/geo';
@@ -149,7 +151,7 @@ function update(r: VehiclesResponse): void {
   dirty = true;
 }
 
-export function addVehicles(map: MapLibreMap): void {
+export function addVehicles(map: MapboxMap): void {
   // One square per tram line, in the line colour (white edge so dark colours stand out on the night map).
   for (const l of LINES.values()) {
     if (l.mode === 'tram') map.addImage(`vehicle-${l.ref}`, squareImage(l.color, '#ffffff'), { pixelRatio: 2 });
@@ -166,7 +168,7 @@ export function addVehicles(map: MapLibreMap): void {
       'icon-allow-overlap': true,
       'icon-ignore-placement': true,
       'text-field': ['get', 'line'],
-      'text-font': ['Metropolis Regular', 'Noto Sans Regular'],
+      'text-font': LABEL_FONT,
       'text-size': ['interpolate', ['linear'], ['zoom'], 11, 9, 15, 15],
       'text-allow-overlap': true,
       'text-ignore-placement': true,
@@ -302,9 +304,11 @@ export function addVehicles(map: MapLibreMap): void {
   onModeChange(apply);
   apply();
 
-  // Riding stops when you drag or rotate the map (zooming with the wheel or pinch keeps riding).
+  // Riding stops when you drag or rotate the map (zooming with the wheel, pinch or + / - keeps riding).
   map.on('movestart', (e) => {
     if (!ride || !e.originalEvent || e.originalEvent instanceof WheelEvent) return;
+    // + / - buttons (and the other map buttons): their click comes with the move.
+    if ((e.originalEvent.target as Element | null)?.closest?.('.mapboxgl-ctrl')) return;
     if (typeof TouchEvent !== 'undefined' && e.originalEvent instanceof TouchEvent && e.originalEvent.touches.length > 1) return;
     stopRide();
   });
@@ -317,11 +321,11 @@ export function addVehicles(map: MapLibreMap): void {
 
 // ---------- Ride along: the camera sits just behind a vehicle and follows it ----------
 
-const RIDE_PITCH = 74;
+const RIDE_PITCH = Math.min(74, MAX_PITCH);
 const RIDE_ZOOM = 18.3;
-type Ride = { id: string; heading?: number; barAt: number; padding: ReturnType<MapLibreMap['getPadding']> };
+type Ride = { id: string; heading?: number; barAt: number; padding: ReturnType<MapboxMap['getPadding']> };
 let ride: Ride | undefined;
-let mapRef: MapLibreMap | undefined;
+let mapRef: MapboxMap | undefined;
 const rideListeners: ((riding: boolean) => void)[] = [];
 export const onRideChange = (fn: (riding: boolean) => void): void => void rideListeners.push(fn);
 
@@ -348,7 +352,7 @@ export function stopRide(): void {
   for (const fn of rideListeners) fn(false);
 }
 
-function rideCamera(map: MapLibreMap, dtS: number): void {
+function rideCamera(map: MapboxMap, dtS: number): void {
   const t = ride && tracks.get(ride.id);
   if (!ride || !t?.pos) {
     // Vehicle left the feed (end of its trip): stop riding.
@@ -363,7 +367,11 @@ function rideCamera(map: MapLibreMap, dtS: number): void {
   }
   // Look at a point just ahead of the 3D vehicle's nose (tram ~41 m, bus 12 m), so it fills the lower view.
   const centre = has3d(t) ? pointAt(SHAPES.get(t.vehicle.shapeId!)!, t.shown! + (t.vehicle.mode === 'tram' ? 26 : 12)) : t.pos;
-  map.jumpTo({ center: centre, bearing: ride.heading ?? map.getBearing(), pitch: RIDE_PITCH }, { rideCamera: true });
+  // While you zoom (wheel, pinch, + / - buttons), let Mapbox finish its zoom animation: moving the camera
+  // in the same frame would cancel it. The camera catches up with the vehicle right after.
+  if (!map.isZooming()) {
+    map.jumpTo({ center: centre, bearing: ride.heading ?? map.getBearing(), pitch: RIDE_PITCH }, { rideCamera: true });
+  }
 
   // Ride bar, twice a second: line, destination, next stop.
   const nowMs = performance.now();

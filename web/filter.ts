@@ -1,4 +1,4 @@
-import type { ExpressionSpecification, FilterSpecification, MapLibreMap } from 'maplibre-gl';
+import type { ExpressionSpecification, FilterSpecification, Map as MapboxMap } from 'mapbox-gl';
 import { LINE_LAYERS, STOP_LAYERS, type NetworkSummary } from './network';
 import { announceOpen, foldWhenOtherOpens } from './layout';
 
@@ -10,7 +10,7 @@ const STORAGE_KEY = 'tao.hiddenLines';
 
 const hidden = new Set<string>(loadHidden());
 let allLines: { ref: string; mode: 'tram' | 'bus' }[] = [];
-let mapRef: MapLibreMap | undefined;
+let mapRef: MapboxMap | undefined;
 
 function loadHidden(): string[] {
   try {
@@ -49,7 +49,7 @@ function stopMatch(): ExpressionSpecification | undefined {
 const both = (a?: ExpressionSpecification, b?: ExpressionSpecification): FilterSpecification | null =>
   a && b ? ['all', a, b] : (a ?? b ?? null);
 
-export function applyLineFilter(map: MapLibreMap | undefined = mapRef): void {
+export function applyLineFilter(map: MapboxMap | undefined = mapRef): void {
   if (!map) return;
   const lines = lineMatch('ref');
   for (const [id, base] of Object.entries(LINE_LAYERS)) {
@@ -82,7 +82,7 @@ function renderPanel(): void {
   }
 }
 
-export function initLineFilter(map: MapLibreMap, summary: NetworkSummary): void {
+export function initLineFilter(map: MapboxMap, summary: NetworkSummary): void {
   mapRef = map;
   allLines = summary.lines;
   const panel = document.getElementById('lines-panel');

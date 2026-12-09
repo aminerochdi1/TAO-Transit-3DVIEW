@@ -1,4 +1,4 @@
-import { FEEDS } from '../shared/config.js';
+import { FEEDS, REALTIME_OFFSET_MIN } from '../shared/config.js';
 import type { Departure, LiveVehicle, StopDepartures, StopSide, VehiclesResponse } from '../shared/live.js';
 import { stopBaseName } from '../shared/stops.js';
 import { decodeTripUpdates, decodeVehiclePositions, type TripUpdate, type VehiclePosition } from './gtfsrt.js';
@@ -240,7 +240,8 @@ export function departures(stopId: string): StopDepartures | undefined {
       const rt = realtimeAt(tripUpdates.get(call.tripId), stop.id);
       if (rt.skipped) continue;
       const scheduledMs = now.midnightMs + call.dep * 1000;
-      const timeMs = rt.time ? rt.time * 1000 : scheduledMs + (rt.delay ?? 0) * 1000;
+      const realtime = rt.time !== undefined || rt.delay !== undefined;
+      const timeMs = (rt.time ? rt.time * 1000 : scheduledMs + (rt.delay ?? 0) * 1000) + (realtime ? REALTIME_OFFSET_MIN * 60_000 : 0);
       if (timeMs < Date.now() - 30_000) continue;
       next.push({
         tripId: call.tripId,
@@ -251,7 +252,7 @@ export function departures(stopId: string): StopDepartures | undefined {
         destination,
         time: timeMs,
         scheduled: scheduledMs,
-        realtime: rt.time !== undefined || rt.delay !== undefined,
+        realtime,
       });
     }
     next.sort((a, b) => a.time - b.time);

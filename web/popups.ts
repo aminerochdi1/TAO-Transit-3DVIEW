@@ -1,5 +1,6 @@
-import { Popup, type MapGeoJSONFeature, type MapLibreMap, type PointLike } from 'maplibre-gl';
+import { Popup, type GeoJSONFeature, type Map as MapboxMap, type PointLike } from 'mapbox-gl';
 import type { StopDepartures, StopSide } from '../shared/live';
+import { REALTIME_OFFSET_MIN } from '../shared/config';
 import { showOnlyLine, VEHICLES_LAYER } from './filter';
 import { compareLines, LINES } from './network';
 import { startRide, vehicleById, vehiclesOnLine } from './vehicles';
@@ -41,7 +42,7 @@ function delayText(seconds?: number): string {
   return min > 0 ? `<span class="late">${min} min late</span>` : `<span class="ok">${-min} min early</span>`;
 }
 
-function hitLayers(map: MapLibreMap, point: { x: number; y: number }, layers: string[]): MapGeoJSONFeature[] {
+function hitLayers(map: MapboxMap, point: { x: number; y: number }, layers: string[]): GeoJSONFeature[] {
   const present = layers.filter((id) => map.getLayer(id));
   if (!present.length) return [];
   const box: [PointLike, PointLike] = [[point.x - HIT_PX, point.y - HIT_PX], [point.x + HIT_PX, point.y + HIT_PX]];
@@ -79,7 +80,8 @@ function departureRows(side: StopSide): string {
   return side.departures.map((x) => {
     const min = Math.round((x.time - now) / 60_000);
     const when = min <= 0 ? 'now' : min < 60 ? `${min} min` : clock(x.time);
-    const late = x.realtime ? Math.round((x.time - x.scheduled) / 60_000) : 0;
+    // Real delay vs the timetable, without our +REALTIME_OFFSET_MIN display shift.
+    const late = x.realtime ? Math.round((x.time - x.scheduled) / 60_000) - REALTIME_OFFSET_MIN : 0;
     return `<li>${chip(x.line, x.color, x.textColor)}<span class="dest">${esc(x.destination)}</span>
       <span class="when ${x.realtime ? 'rt' : ''}" title="${x.realtime ? 'Real time' : 'Timetable'} · scheduled ${clock(x.scheduled)}${late ? ` · ${late > 0 ? '+' : ''}${late} min` : ''}">${x.realtime ? '<span class="live-dot"></span>' : ''}${when}${late >= 2 ? ` <span class="late">+${late}</span>` : ''}</span></li>`;
   }).join('');
@@ -107,10 +109,11 @@ function stopHtml(d: StopDepartures, sideId: string): string {
     <div class="chips wrap">${lines}</div>
     ${sides.length > 1 ? `<p class="muted small">Which way are you going?</p><div class="sides">${buttons}</div>` : ''}
     ${rows ? `<ul class="departures">${rows}</ul>` : `<p class="muted">${empty}</p>`}
-    <p class="muted small">${d.sides.some((x) => x.departures.some((dep) => dep.realtime)) ? '<span class="live-dot"></span>real time · other times from the timetable' : 'Times from the timetable'}</p>`;
+    <p class="muted small">${d.sides.some((x) => x.departures.some((dep) => dep.realtime)) ? '<span class="live-dot"></span>real time · other times from the timetable' : 'Times from the timetable'}</p>
+    ${REALTIME_OFFSET_MIN && d.sides.some((x) => x.departures.some((dep) => dep.realtime)) ? `<p class="note small">Real-time times include +${REALTIME_OFFSET_MIN} min: TAO's live data reaches our server late.</p>` : ''}`;
 }
 
-export function initPopups(map: MapLibreMap): void {
+export function initPopups(map: MapboxMap): void {
   const popup = new Popup({ className: 'tao-popup', maxWidth: 'min(320px, calc(100vw - 24px))', focusAfterOpen: false });
   let refreshTimer: ReturnType<typeof setInterval> | undefined;
   popup.on('close', () => clearInterval(refreshTimer));
@@ -160,9 +163,9 @@ export function initPopups(map: MapLibreMap): void {
     void load();
     refreshTimer = setInterval(() => void load(), DEPARTURES_REFRESH_MS);
   };
-  const showStop = (feature: MapGeoJSONFeature) =>
-    openStopImpl?.(String(feature.properties.stop_id), String(feature.properties.name ?? ''),
-      (feature.geometry as { coordinates: [number, number] }).coordinates);
+  const showStop = (feature: GeoJSONFeature) =>
+    openStopImpl?.(String(feature.properties?.stop_id), String(feature.properties?.name ?? ''),
+      (feature.geometry as GeoJSON.Point).coordinates as [number, number]);
 
   // Side buttons ("which way are you going?").
   map.getContainer().addEventListener('click', (e) => {
@@ -176,16 +179,16 @@ export function initPopups(map: MapLibreMap): void {
     clearInterval(refreshTimer);
     const vehicle = hitLayers(map, e.point, [VEHICLES_LAYER, VEHICLES_3D_LAYER])[0];
     if (vehicle) {
-      const id = String(vehicle.properties.id);
+      const id = String(vehicle.properties?.id);
       popup.setLngLat(e.lngLat).setHTML(vehicleHtml(id)).addTo(map);
       return;
     }
     const stop = hitLayers(map, e.point, [STOP_LAYER])[0];
     if (stop) return showStop(stop);
     const line = hitLayers(map, e.point, LINE_HIT_LAYERS)
-      .sort((a, b) => (a.layer.id === 'tao-tram' ? -1 : 0) - (b.layer.id === 'tao-tram' ? -1 : 0))[0];
+      .sort((a, b) => (a.layer?.id === 'tao-tram' ? -1 : 0) - (b.layer?.id === 'tao-tram' ? -1 : 0))[0];
     if (line) {
-      popup.setLngLat(e.lngLat).setHTML(lineHtml(String(line.properties.ref))).addTo(map);
+      popup.setLngLat(e.lngLat).setHTML(lineHtml(String(line.properties?.ref))).addTo(map);
       return;
     }
     popup.remove();

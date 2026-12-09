@@ -16,7 +16,7 @@ ENV_FILE="$HERE/deploy.env"
 [[ -f "$ENV_FILE" ]] || { echo "Missing $ENV_FILE: copy deploy.env.example and fill it in."; exit 1; }
 # shellcheck disable=SC1090
 source "$ENV_FILE"
-: "${DEPLOY_HOST:?}" "${DOMAIN:?}" "${PUBLIC_IP:?}" "${GIT_REPO:?}"
+: "${DEPLOY_HOST:?}" "${DOMAIN:?}" "${PUBLIC_IP:?}" "${GIT_REPO:?}" "${MAPBOX_TOKEN:?}"
 GIT_BRANCH="${GIT_BRANCH:-main}"
 
 SETUP=0; DATA=0
@@ -56,13 +56,13 @@ if [[ $SETUP == 1 ]]; then
   step "Setting up the server (first time)"
   remote "mkdir -p ~/tao3d-upload"
   scp -q "$HERE/server-setup.sh" "$DEPLOY_HOST:tao3d-upload/"
-  remote "sudo DOMAIN='$DOMAIN' PUBLIC_IP='$PUBLIC_IP' LETSENCRYPT_EMAIL='${LETSENCRYPT_EMAIL:-}' GIT_REPO='$GIT_REPO' GIT_BRANCH='$GIT_BRANCH' bash ~/tao3d-upload/server-setup.sh"
+  remote "sudo DOMAIN='$DOMAIN' PUBLIC_IP='$PUBLIC_IP' MAPBOX_TOKEN='$MAPBOX_TOKEN' LETSENCRYPT_EMAIL='${LETSENCRYPT_EMAIL:-}' GIT_REPO='$GIT_REPO' GIT_BRANCH='$GIT_BRANCH' bash ~/tao3d-upload/server-setup.sh"
   remote "sudo chown -R tao:tao /opt/tao3d/data /opt/tao3d/scripts"
   exit 0
 fi
 
 step "Updating the app on the server"
-remote "sudo -u tao bash -c 'set -e; cd /opt/tao3d/app; git fetch -q origin $GIT_BRANCH; git reset -q --hard origin/$GIT_BRANCH; npm ci --no-audit --no-fund --loglevel=error; npm run build' && sudo systemctl restart tao3d"
+remote "sudo -u tao bash -c 'set -e; cd /opt/tao3d/app; git fetch -q origin $GIT_BRANCH; git reset -q --hard origin/$GIT_BRANCH; printf \"VITE_MAPBOX_TOKEN=%s\\\\n\" '$MAPBOX_TOKEN' > .env; npm ci --no-audit --no-fund --loglevel=error; npm run build' && sudo systemctl restart tao3d"
 
 step "Checking https://$DOMAIN"
 for _ in $(seq 1 30); do

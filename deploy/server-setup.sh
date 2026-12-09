@@ -15,6 +15,7 @@ set -euo pipefail
 : "${LETSENCRYPT_EMAIL:?LETSENCRYPT_EMAIL is not set}"
 : "${GIT_REPO:?GIT_REPO is not set}"
 : "${PUBLIC_IP:?PUBLIC_IP is not set}"
+: "${MAPBOX_TOKEN:?MAPBOX_TOKEN is not set}"
 GIT_BRANCH="${GIT_BRANCH:-main}"
 BASE=/opt/tao3d
 step() { echo; echo "==> $*"; }
@@ -56,6 +57,8 @@ step "Timetable (GTFS)"
 NO_RESTART=1 "$BASE/app/deploy/update-gtfs.sh" --force
 
 step "Build"
+# Mapbox token for the web build (src/.env is not in git).
+printf "VITE_MAPBOX_TOKEN=%s\n" "$MAPBOX_TOKEN" | sudo -u tao tee "$BASE/app/.env" >/dev/null
 sudo -u tao bash -c "cd '$BASE/app' && npm ci --no-audit --no-fund && npm run build"
 
 step "Service"
@@ -79,6 +82,12 @@ if [[ -n "$busy" ]]; then
   echo "Another program listens on port 80 or 443 on all addresses (above). Move it first: see docs/DEPLOYMENT.md."
   exit 1
 fi
+
+step "nginx connection limits"
+# Each open map holds a live connection (two inside nginx). Ubuntu's default allows ~700 viewers.
+sed -i -E 's/^(\s*)worker_connections\s+[0-9]+;/\1worker_connections 8192;/' /etc/nginx/nginx.conf
+grep -q '^worker_rlimit_nofile' /etc/nginx/nginx.conf || sed -i '/^worker_processes/a worker_rlimit_nofile 32768;' /etc/nginx/nginx.conf
+grep -E 'worker_(connections|rlimit_nofile)' /etc/nginx/nginx.conf
 
 step "nginx (http only, for the certificate check)"
 mkdir -p /var/www/letsencrypt

@@ -1,4 +1,4 @@
-import type { MapLibreMap } from 'maplibre-gl';
+import type { Map as MapboxMap } from 'mapbox-gl';
 import { BASEMAP_STYLE } from '../shared/config';
 import { addDays, parisDate, timetableUrl } from './timetable';
 
@@ -76,7 +76,7 @@ async function basemapUrls(bounds: [number, number, number, number]): Promise<st
 
 export type SaveProgress = { done: number; total: number; failed: number; bytes: number; failedUrls: string[] };
 
-export async function saveForOffline(map: MapLibreMap, onProgress: (p: SaveProgress) => void): Promise<SaveProgress> {
+export async function saveForOffline(map: MapboxMap, onProgress: (p: SaveProgress) => void): Promise<SaveProgress> {
   if (!('serviceWorker' in navigator)) throw new Error('this browser cannot save the app');
   // The service worker must be running (some embedded browsers block them).
   const ready = await Promise.race([

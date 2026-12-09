@@ -27,18 +27,10 @@ body {
   color-scheme: dark;
 }
 
-/* Sky panorama behind the map; the map's own sky is transparent. */
-#sky,
 #map {
   position: absolute;
   inset: 0;
-}
-#sky {
-  /* Horizon glow colour: fills any gap between the panorama and the ground edge. */
-  background-color: #3a3a5c;
-}
-#map {
-  background: transparent;
+  background: #05081a;
 }
 
 /* ---------- Map guide (Dimension style: frosted glass, hairline border, pills, weight 500) ---------- */
@@ -229,48 +221,48 @@ body {
   display: none;
 }
 
-/* MapLibre controls in dark */
-.maplibregl-ctrl-group {
+/* Mapbox controls in dark */
+.mapboxgl-ctrl-group {
   /* margin-top: 20px; */
   background: #2a2d34;
 }
-.maplibregl-ctrl-group button + button {
+.mapboxgl-ctrl-group button + button {
   border-top-color: #3a3e47;
 }
-.maplibregl-ctrl button .maplibregl-ctrl-icon {
+.mapboxgl-ctrl button .mapboxgl-ctrl-icon {
   filter: invert(1);
 }
-.maplibregl-ctrl-scale {
+.mapboxgl-ctrl-scale {
   color: #e6e6e6;
   background: rgba(20, 22, 26, 0.75);
   border-color: #e6e6e6;
 }
-/* Two classes: beats MapLibre's own light background. */
-.maplibregl-ctrl.maplibregl-ctrl-attrib {
+/* Two classes: beats Mapbox's own light background. */
+.mapboxgl-ctrl.mapboxgl-ctrl-attrib {
   background-color: rgba(20, 22, 26, 0.85);
 }
-.maplibregl-ctrl-attrib-button {
-  filter: invert(1); /* MapLibre's dark (i) icon, made light for the dark background */
+.mapboxgl-ctrl-attrib-button {
+  filter: invert(1); /* Mapbox's dark (i) icon, made light for the dark background */
 }
-.maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact-show {
+.mapboxgl-ctrl.mapboxgl-ctrl-attrib.mapboxgl-compact-show {
   box-sizing: border-box;
   max-width: calc(100vw - 2 * var(--edge) - 8px);
 }
 /* Opened at the bottom right (tablets, small laptops): keep clear of the map guide on the left,
    wrapping onto more lines instead. */
-.maplibregl-ctrl-bottom-right .maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact-show {
+.mapboxgl-ctrl-bottom-right .mapboxgl-ctrl.mapboxgl-ctrl-attrib.mapboxgl-compact-show {
   max-width: calc(100vw - var(--edge) - 288px - 12px - var(--edge));
 }
-.maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact-show {
+.mapboxgl-ctrl.mapboxgl-ctrl-attrib.mapboxgl-compact-show {
   border-radius: 12px;
   line-height: 1.5;
 }
-.maplibregl-ctrl-attrib,
-.maplibregl-ctrl-attrib a {
+.mapboxgl-ctrl-attrib,
+.mapboxgl-ctrl-attrib a {
   color: #bbb;
 }
 
-/* .maplibregl-ctrl-bottom-right 
+/* .mapboxgl-ctrl-bottom-right 
 {
   margin-bottom: 40px;
 } */
@@ -304,7 +296,7 @@ body {
 
 /* ---------- Shared bits: frosted card, pills, chips that wrap ---------- */
 #lines-panel,
-.tao-popup .maplibregl-popup-content {
+.tao-popup .mapboxgl-popup-content {
   background: rgba(22, 22, 22, 0.62);
   background-image: linear-gradient(rgba(212, 212, 212, 0.1), rgba(212, 212, 212, 0.1));
   -webkit-backdrop-filter: blur(14px) saturate(120%);
@@ -347,6 +339,14 @@ button.chip.off {
 }
 .muted {
   color: var(--smoke);
+}
+/* Small warning in the stop popup (real-time offset). */
+.tao-popup .note {
+  margin-top: 4px;
+  padding: 4px 8px;
+  border-left: 2px solid #e0b040;
+  color: #e8cf8a;
+  background: rgba(224, 176, 64, 0.08);
 }
 
 /* ---------- Line filter (top left) ---------- */
@@ -409,17 +409,17 @@ button.chip.off {
 }
 
 /* ---------- Popups (vehicle, stop, line) ---------- */
-.tao-popup .maplibregl-popup-content {
+.tao-popup .mapboxgl-popup-content {
   max-height: min(70vh, 560px);
   overflow-y: auto;
   padding: 14px 16px 12px;
   border-radius: 22px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
 }
-.tao-popup .maplibregl-popup-tip {
+.tao-popup .mapboxgl-popup-tip {
   display: none;
 }
-.tao-popup .maplibregl-popup-close-button {
+.tao-popup .mapboxgl-popup-close-button {
   top: 8px;
   right: 10px;
   color: var(--ash);
@@ -665,11 +665,11 @@ button.chip.off {
   left: calc(var(--edge) + var(--safe-left));
   bottom: calc(var(--edge) + var(--safe-bottom));
 }
-.maplibregl-ctrl-top-right {
+.mapboxgl-ctrl-top-right {
   top: var(--safe-top);
   right: var(--safe-right);
 }
-.maplibregl-ctrl-bottom-right {
+.mapboxgl-ctrl-bottom-right {
   bottom: var(--safe-bottom);
   right: var(--safe-right);
 }
@@ -726,10 +726,10 @@ button.chip.off {
     width: auto;
     max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 56px - 2 * var(--edge) - 64px);
   }
-  .maplibregl-ctrl-top-right {
+  .mapboxgl-ctrl-top-right {
     top: calc(var(--safe-top) + var(--edge) + 56px);
   }
-  .maplibregl-ctrl-top-right .maplibregl-ctrl {
+  .mapboxgl-ctrl-top-right .mapboxgl-ctrl {
     margin: 0 var(--edge) 8px 0;
   }
   /* Map guide: pill at the bottom left; opened, it spans the width and scrolls if the screen is short. */
@@ -764,10 +764,10 @@ button.chip.off {
     text-overflow: ellipsis;
   }
   /* The scale bar would sit under the opened guide: not needed on a phone. */
-  .maplibregl-ctrl-scale {
+  .mapboxgl-ctrl-scale {
     display: none;
   }
-  .tao-popup .maplibregl-popup-content {
+  .tao-popup .mapboxgl-popup-content {
     max-height: 55dvh;
   }
   /* Bigger tap targets. */
@@ -786,7 +786,7 @@ button.chip.off {
 
 /* Touch screens: no hover-only feedback, larger hit areas. */
 @media (pointer: coarse) {
-  .maplibregl-ctrl-group button {
+  .mapboxgl-ctrl-group button {
     width: 36px;
     height: 36px;
   }
@@ -840,6 +840,30 @@ button.chip.off {
   background: rgba(212, 212, 212, 0.16);
   color: #fff;
 }
+/* Map style rows: label, then the buttons on their own line so they fit the card. */
+.guide-row.stack .seg {
+  grid-column: 2 / -1;
+  justify-self: start;
+  flex-wrap: wrap;
+}
+.seg.disabled {
+  opacity: 0.4;
+}
+.seg button:disabled {
+  cursor: default;
+}
+/* Map style rows: small sun and map symbols */
+.sym.sym-light,
+.sym.sym-look {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffe9a8, #c9a24a);
+}
+.sym.sym-look {
+  border-radius: 3px;
+  background: linear-gradient(135deg, #3c6e9e 0 50%, #2f5a3a 50% 100%);
+}
 .dot.dot-data {
   background: #8a8f99;
 }
@@ -876,4 +900,29 @@ button.chip.off {
     padding: 6px 12px;
     font-size: 12px;
   }
+}
+
+/* Notice at the top of the map (e.g. Mapbox "Too Many Requests"). Tap to close. */
+#map-notice {
+  position: absolute;
+  top: 70px;
+  left: 50%;
+  z-index: 20;
+  max-width: min(460px, calc(100vw - 32px));
+  padding: 10px 14px;
+  border: 1px solid rgba(224, 176, 64, 0.5);
+  border-radius: 12px;
+  background: rgba(22, 22, 22, 0.88);
+  color: #e8cf8a;
+  font: 500 13px/1.4 var(--ui-font);
+  transform: translate(-50%, -8px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+#map-notice.show {
+  transform: translate(-50%, 0);
+  opacity: 1;
+  pointer-events: auto;
+  cursor: pointer;
 }
