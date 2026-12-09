@@ -9,6 +9,7 @@ import { addVehicles3d, type Vehicle3dState } from './vehicles3d';
 import { announceOpen } from './layout';
 import { dataMode, hasInternet, modeReason, onModeChange, setLiveDown } from './mode';
 import { scheduledVehicles, today } from './timetable';
+import { t as tr } from './i18n';
 
 // Live vehicles from GET /api/vehicles: big squares with the line number inside. Trams in their line
 // colour (A red, B violet) with a white edge, buses yellow. Each vehicle moves along its route line
@@ -390,7 +391,7 @@ function rideCamera(map: MapboxMap, dtS: number): void {
     chip.style.setProperty('--chip-fg', line?.textColor ?? '#fff');
   }
   const to = document.getElementById('ride-to');
-  if (to) to.textContent = v.destination ? `→ ${v.destination}` : v.mode === 'tram' ? 'Tram' : 'Bus';
+  if (to) to.textContent = v.destination ? `→ ${v.destination}` : tr(v.mode === 'tram' ? 'common.tram' : 'common.bus');
   const nextEl = document.getElementById('ride-next');
-  if (nextEl) nextEl.textContent = atStop ? `At ${atStop.name}` : next ? `Next: ${next.name}${away !== undefined ? ` · ${away} m` : ''}` : '';
+  if (nextEl) nextEl.textContent = atStop ? tr('ride.at', { stop: atStop.name }) : next ? `${tr('ride.next', { stop: next.name })}${away !== undefined ? ` · ${away} m` : ''}` : '';
 }

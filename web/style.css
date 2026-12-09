@@ -845,6 +845,24 @@ button.chip.off {
   letter-spacing: 0.03em;
   cursor: pointer;
 }
+.seg a {
+  padding: 3px 10px;
+  border-radius: 9999px;
+  color: var(--smoke);
+  font: 500 11px/1.3 var(--ui-font);
+  letter-spacing: 0.03em;
+  text-decoration: none;
+}
+.seg a[aria-current='true'] {
+  background: rgba(212, 212, 212, 0.16);
+  color: #fff;
+}
+.sym.sym-lang {
+  width: auto;
+  color: var(--smoke);
+  font: 500 12px/1 var(--ui-font);
+  text-align: center;
+}
 .seg button[aria-pressed='true'] {
   background: rgba(212, 212, 212, 0.16);
   color: #fff;
@@ -905,7 +923,8 @@ button.chip.off {
   color: #ff8a80;
 }
 @media (max-width: 640px), (max-height: 560px) {
-  .seg button {
+  .seg button,
+  .seg a {
     padding: 6px 12px;
     font-size: 12px;
   }

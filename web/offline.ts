@@ -1,6 +1,7 @@
 import type { Map as MapboxMap } from 'mapbox-gl';
 import { BASEMAP_STYLE } from '../shared/config';
 import { addDays, parisDate, timetableUrl } from './timetable';
+import { t } from './i18n';
 
 // "Save for offline": downloads everything the map needs (app, map data, 3D buildings, base map of the
 // métropole, and the next 7 days of timetables) into the device's storage, through the service worker
@@ -77,13 +78,13 @@ async function basemapUrls(bounds: [number, number, number, number]): Promise<st
 export type SaveProgress = { done: number; total: number; failed: number; bytes: number; failedUrls: string[] };
 
 export async function saveForOffline(map: MapboxMap, onProgress: (p: SaveProgress) => void): Promise<SaveProgress> {
-  if (!('serviceWorker' in navigator)) throw new Error('this browser cannot save the app');
+  if (!('serviceWorker' in navigator)) throw new Error(t('offline.cannot'));
   // The service worker must be running (some embedded browsers block them).
   const ready = await Promise.race([
     navigator.serviceWorker.ready.then(() => true),
     new Promise<boolean>((r) => setTimeout(() => r(false), 10_000)),
   ]);
-  if (!ready) throw new Error('offline storage is blocked in this browser');
+  if (!ready) throw new Error(t('offline.blocked'));
   // Ask the browser not to clear this storage when space runs low (granted on installed apps).
   await navigator.storage?.persist?.().catch(() => false);
 

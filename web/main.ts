@@ -1,3 +1,5 @@
+// First: sets the language (/fr or /en) and translates the page before anything else runs.
+import { LANG, LOCALE, t } from './i18n';
 import mapboxgl, { AttributionControl, NavigationControl, ScaleControl } from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import './style.css';
@@ -26,6 +28,7 @@ const online = USE_MAPBOX;
 const map = new mapboxgl.Map({
   container: 'map',
   accessToken: import.meta.env.VITE_MAPBOX_TOKEN,
+  language: LANG, // Mapbox place and street names
   // Online: our own (empty) style that imports Mapbox Standard as "basemap", so the base map can be
   // swapped (Satellite) without touching our layers. Glyphs: fonts for our own labels.
   style: online
@@ -142,10 +145,10 @@ async function showServerStatus(): Promise<void> {
   try {
     const res = await fetch('/api/health', { cache: 'no-store' });
     const body = (await res.json()) as { ok: boolean; time: string };
-    status.textContent = `Server ${body.ok ? 'OK' : 'error'} · ${new Date(body.time).toLocaleTimeString()}`;
+    status.textContent = t(body.ok ? 'server.ok' : 'server.error', { time: new Date(body.time).toLocaleTimeString(LOCALE) });
     status.classList.toggle('error', !body.ok);
   } catch {
-    status.textContent = `Server unreachable · ${new Date().toLocaleTimeString()}`;
+    status.textContent = t('server.unreachable', { time: new Date().toLocaleTimeString(LOCALE) });
     status.classList.add('error');
   }
 }

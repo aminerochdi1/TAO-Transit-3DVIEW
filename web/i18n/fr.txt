@@ -1,0 +1,134 @@
+# Textes français de l'application. Un texte par ligne : clé = texte
+# {nom} est remplacé par une valeur (un nombre, un nom, une heure). Garder les clés, traduire seulement le texte.
+
+loader.label = Chargement de la carte
+lang.name = Français
+lang.row = Langue
+
+search.placeholder = Rechercher un arrêt ou une station
+search.empty = Aucun arrêt avec ce nom
+search.tram = Tram
+
+common.tram = Tram
+common.bus = Bus
+
+ride.stop = Arrêter
+ride.stopTitle = Arrêter de suivre (Échap)
+ride.at = À {stop}
+ride.next = Prochain arrêt : {stop}
+ride.along = Suivre ce véhicule
+
+lines.title = Lignes
+lines.aria = Filtre des lignes
+lines.show = Afficher le filtre des lignes
+lines.hide = Masquer le filtre des lignes
+lines.all = Toutes
+lines.none = Aucune
+lines.trams = Trams
+lines.buses = Bus
+
+guide.title = Légende
+guide.show = Afficher la légende
+guide.hide = Masquer la légende
+guide.busLines = {n} lignes
+guide.live = En direct
+guide.scheduled = Théorique
+guide.data = Données
+guide.tramStop = Arrêt de tram
+guide.busStop = Arrêt de bus
+guide.zoomIn = zoomer
+guide.you = Vous
+guide.toFollow = ◎ pour suivre
+
+live.count = {trams} tram · {buses} bus
+live.noTimetable = pas d'horaires
+live.feedDown = flux indisponible
+live.none = aucun pour l'instant
+live.fromTimetable = Positions selon les horaires
+live.feedAge = Flux mis à jour il y a {s} s
+
+data.aria = Source des données
+data.live = Direct
+data.liveTitle = Positions et retards en direct de TAO
+data.timetable = Horaires
+data.timetableTitle = Positions et horaires théoriques (fonctionne hors ligne)
+mode.noInternet = Pas d'internet : affichage des horaires
+mode.liveDown = Données en direct indisponibles : affichage des horaires
+
+light.row = Lumière
+light.aria = Lumière de la carte
+light.auto = Auto
+light.autoTitle = Suit l'heure de la journée à Orléans
+light.day = Jour
+light.dusk = Crépuscule
+light.night = Nuit
+
+look.row = Carte
+look.aria = Style de la carte
+look.default = Standard
+look.faded = Estompée
+look.mono = Mono
+look.monoTitle = Monochrome
+
+style.onlineOnly = Uniquement sur la carte en ligne
+style.tooMany = Mapbox : trop de requêtes (429). Certaines parties de la carte peuvent manquer pendant quelques minutes.
+
+server.ok = Serveur OK · {time}
+server.error = Erreur serveur · {time}
+server.unreachable = Serveur injoignable · {time}
+
+geo.off = Localisation désactivée
+geo.locating = Localisation…
+geo.precise = précise
+geo.approximate = approximative
+geo.rough = approximative, sans GPS
+geo.following = Suivi actif
+geo.paused = En pause, touchez ◎ pour suivre
+geo.you = Vous : ±{acc} m ({quality}) · {mode} · {time}
+geo.outside = Vous êtes hors d'Orléans Métropole
+geo.blocked = Localisation bloquée : autorisez-la dans le navigateur (et « Position exacte » sur téléphone)
+geo.timeout = Localisation trop longue, nouvel essai…
+geo.unavailable = Localisation indisponible (pas de signal)
+
+offline.save = Enregistrer hors ligne
+offline.saveTitle = Télécharger la carte et 7 jours d'horaires pour une utilisation sans internet
+offline.update = Mettre à jour la copie hors ligne
+offline.saved = Enregistré le {date}
+offline.unsupported = non pris en charge par ce navigateur
+offline.missing = {n} fichiers manquants
+offline.notSaved = Non enregistré : {error}
+offline.cannot = ce navigateur ne peut pas enregistrer l'application
+offline.blocked = le stockage hors ligne est bloqué dans ce navigateur
+
+delay.onTime = à l'heure
+delay.late = {n} min de retard
+delay.early = {n} min d'avance
+
+vehicle.gone = Ce véhicule n'est plus dans le flux en direct.
+vehicle.to = Vers
+vehicle.timetablePos = Position selon les horaires (pas en direct)
+vehicle.noDelay = Pas d'information de retard
+vehicle.id = Véhicule {id}
+vehicle.age = position d'il y a {age}
+
+line.termini = Terminus : {list}
+line.tramsRunning = {n} trams en circulation
+line.tramRunning = 1 tram en circulation
+line.busesRunning = {n} bus en circulation
+line.busRunning = 1 bus en circulation
+line.noVehicle = Aucun véhicule dans le flux en direct
+line.showOnly = Afficher uniquement cette ligne
+
+dep.now = maintenant
+dep.realTime = Temps réel
+dep.timetable = Horaires
+dep.scheduled = prévu à {time}
+
+stop.noDeparture = Aucun départ dans les 3 prochaines heures.
+stop.serverLoading = Horaires encore en chargement sur le serveur, réessayez dans quelques secondes.
+stop.whichWay = Dans quelle direction allez-vous ?
+stop.footerLive = temps réel · autres horaires théoriques
+stop.footerTimetable = Horaires théoriques
+stop.offsetNote = Les horaires en temps réel incluent +{n} min : les données en direct de TAO arrivent en retard sur notre serveur.
+stop.loading = Chargement des départs…
+stop.unavailable = Départs indisponibles ({error})

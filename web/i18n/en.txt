@@ -1,0 +1,134 @@
+# English texts of the app. One text per line: key = text
+# {name} is replaced by a value (a number, a name, a time). Keep the keys, translate only the text.
+
+loader.label = Loading the map
+lang.name = English
+lang.row = Language
+
+search.placeholder = Search a stop or station
+search.empty = No stop with that name
+search.tram = Tram
+
+common.tram = Tram
+common.bus = Bus
+
+ride.stop = Stop
+ride.stopTitle = Stop riding (Esc)
+ride.at = At {stop}
+ride.next = Next: {stop}
+ride.along = Ride along
+
+lines.title = Lines
+lines.aria = Line filter
+lines.show = Show the line filter
+lines.hide = Hide the line filter
+lines.all = All
+lines.none = None
+lines.trams = Trams
+lines.buses = Buses
+
+guide.title = Map guide
+guide.show = Show the map guide
+guide.hide = Hide the map guide
+guide.busLines = {n} lines
+guide.live = Live
+guide.scheduled = Scheduled
+guide.data = Data
+guide.tramStop = Tram stop
+guide.busStop = Bus stop
+guide.zoomIn = zoom in
+guide.you = You
+guide.toFollow = ◎ to follow
+
+live.count = {trams} tram · {buses} bus
+live.noTimetable = no timetable
+live.feedDown = feed down
+live.none = none now
+live.fromTimetable = Positions from the timetable
+live.feedAge = Feed updated {s} s ago
+
+data.aria = Data source
+data.live = Live
+data.liveTitle = Live positions and delays from TAO
+data.timetable = Timetable
+data.timetableTitle = Positions and times from the timetable (works offline)
+mode.noInternet = No internet: showing the timetable
+mode.liveDown = Live data unavailable: showing the timetable
+
+light.row = Light
+light.aria = Map light
+light.auto = Auto
+light.autoTitle = Follows the time of day in Orléans
+light.day = Day
+light.dusk = Dusk
+light.night = Night
+
+look.row = Map
+look.aria = Map look
+look.default = Standard
+look.faded = Faded
+look.mono = Mono
+look.monoTitle = Monochrome
+
+style.onlineOnly = Only on the online map
+style.tooMany = Mapbox: too many requests (429). Some parts of the map may be missing for a few minutes.
+
+server.ok = Server OK · {time}
+server.error = Server error · {time}
+server.unreachable = Server unreachable · {time}
+
+geo.off = Location off
+geo.locating = Locating…
+geo.precise = precise
+geo.approximate = approximate
+geo.rough = rough, no GPS
+geo.following = Following
+geo.paused = Paused, tap ◎ to follow
+geo.you = You: ±{acc} m ({quality}) · {mode} · {time}
+geo.outside = You are outside Orléans Métropole
+geo.blocked = Location blocked: allow it in the browser (and "Precise location" on phones)
+geo.timeout = Location timed out, still trying…
+geo.unavailable = Location unavailable (no signal)
+
+offline.save = Save for offline
+offline.saveTitle = Download the map and 7 days of timetables to use without internet
+offline.update = Update offline copy
+offline.saved = Saved {date}
+offline.unsupported = not supported by this browser
+offline.missing = {n} files missing
+offline.notSaved = Not saved: {error}
+offline.cannot = this browser cannot save the app
+offline.blocked = offline storage is blocked in this browser
+
+delay.onTime = on time
+delay.late = {n} min late
+delay.early = {n} min early
+
+vehicle.gone = This vehicle is no longer in the live feed.
+vehicle.to = To
+vehicle.timetablePos = Timetable position (not live)
+vehicle.noDelay = No delay information
+vehicle.id = Vehicle {id}
+vehicle.age = position {age} old
+
+line.termini = Termini: {list}
+line.tramsRunning = {n} trams running now
+line.tramRunning = 1 tram running now
+line.busesRunning = {n} buses running now
+line.busRunning = 1 bus running now
+line.noVehicle = No vehicle in the live feed now
+line.showOnly = Show only this line
+
+dep.now = now
+dep.realTime = Real time
+dep.timetable = Timetable
+dep.scheduled = scheduled {time}
+
+stop.noDeparture = No departure in the next 3 hours.
+stop.serverLoading = Timetable still loading on the server, try again in a few seconds.
+stop.whichWay = Which way are you going?
+stop.footerLive = real time · other times from the timetable
+stop.footerTimetable = Times from the timetable
+stop.offsetNote = Real-time times include +{n} min: TAO's live data reaches our server late.
+stop.loading = Loading departures…
+stop.unavailable = Departures unavailable ({error})

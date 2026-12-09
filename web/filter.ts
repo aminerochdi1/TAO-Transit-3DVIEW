@@ -1,6 +1,7 @@
 import type { ExpressionSpecification, FilterSpecification, Map as MapboxMap } from 'mapbox-gl';
 import { LINE_LAYERS, STOP_LAYERS, type NetworkSummary } from './network';
 import { announceOpen, foldWhenOtherOpens } from './layout';
+import { t } from './i18n';
 
 // Line filter: show or hide each TAO line (routes, their stops, their vehicles).
 // Panel markup in index.html (#lines-panel). The hidden lines are remembered in this browser.
@@ -126,7 +127,7 @@ export function initLineFilter(map: MapboxMap, summary: NetworkSummary): void {
     panel.classList.toggle('collapsed', collapsed);
     toggle.textContent = collapsed ? '+' : '−';
     toggle.setAttribute('aria-expanded', String(!collapsed));
-    toggle.title = collapsed ? 'Show the line filter' : 'Hide the line filter';
+    toggle.title = t(collapsed ? 'lines.show' : 'lines.hide');
   };
   toggle.addEventListener('click', () => {
     const collapse = !panel.classList.contains('collapsed');

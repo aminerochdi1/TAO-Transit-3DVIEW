@@ -2,6 +2,7 @@ import type { Map as MapboxMap } from 'mapbox-gl';
 import { distanceM, STOP_GROUP_M, stopBaseName } from '../shared/stops';
 import { compareLines, LINES } from './network';
 import { openStop } from './popups';
+import { t } from './i18n';
 
 // Search bar (top centre): type a stop or station name, pick it, the map flies there and opens its
 // departures with the "which way are you going?" choice. Markup in index.html (#search).
@@ -97,9 +98,9 @@ export async function initSearch(map: MapboxMap): Promise<void> {
     input.setAttribute('aria-expanded', String(open));
     list.innerHTML = results.length
       ? results.map((p, i) => `<li role="option" id="search-opt-${i}" data-i="${i}" aria-selected="${i === active}" class="${i === active ? 'active' : ''}">
-          <span class="search-name">${p.tram ? '<span class="tram-tag">Tram</span>' : ''}${esc(p.name)}</span>
+          <span class="search-name">${p.tram ? `<span class="tram-tag">${t('search.tram')}</span>` : ''}${esc(p.name)}</span>
           <span class="chips">${chips(p.lines)}</span></li>`).join('')
-      : '<li class="search-empty">No stop with that name</li>';
+      : `<li class="search-empty">${t('search.empty')}</li>`;
     if (active >= 0) input.setAttribute('aria-activedescendant', `search-opt-${active}`);
     else input.removeAttribute('aria-activedescendant');
   };

@@ -4,6 +4,7 @@ import { chooseMode, dataMode, modeReason, onModeChange, type DataMode } from '.
 import { saveForOffline, savedAt } from './offline';
 import type { NetworkSummary } from './network';
 import { announceOpen, foldWhenOtherOpens, isCompact } from './layout';
+import { LOCALE, t } from './i18n';
 
 // Map guide card (markup in index.html): fills the line badges from the loaded data and handles collapse.
 
@@ -16,7 +17,7 @@ export function initGuide(): void {
     guide.classList.toggle('collapsed', collapsed);
     toggle.textContent = collapsed ? '+' : '−';
     toggle.setAttribute('aria-expanded', String(!collapsed));
-    toggle.title = collapsed ? 'Show the map guide' : 'Hide the map guide';
+    toggle.title = t(collapsed ? 'guide.show' : 'guide.hide');
   };
   // Phones and short screens: start as a small pill so the map stays visible.
   if (isCompact()) setCollapsed(true);
@@ -43,7 +44,7 @@ export function fillGuide(summary: NetworkSummary): void {
     );
   }
   const bus = document.getElementById('guide-bus-count');
-  if (bus) bus.textContent = `${summary.busLines} lines`;
+  if (bus) bus.textContent = t('guide.busLines', { n: summary.busLines });
 }
 
 // "Live vehicles" row: how many are running and how fresh the server's copy of the feed is.
@@ -52,12 +53,12 @@ export function showLiveStatus(r: VehiclesResponse): void {
   if (!el) return;
   const trams = r.vehicles.filter((v) => v.mode === 'tram').length;
   const buses = r.vehicles.length - trams;
-  el.textContent = r.vehicles.length ? `${trams} tram · ${buses} bus` : r.error ? (r.source === 'timetable' ? 'no timetable' : 'feed down') : 'none now';
+  el.textContent = r.vehicles.length ? t('live.count', { trams, buses }) : t(r.error ? (r.source === 'timetable' ? 'live.noTimetable' : 'live.feedDown') : 'live.none');
   el.classList.toggle('error', !r.vehicles.length && !!r.error);
   const age = r.feedTime ? Math.round(Date.now() / 1000 - r.feedTime) : undefined;
   el.title = r.source === 'timetable'
-    ? ['Positions from the timetable', r.error].filter(Boolean).join(' · ')
-    : [r.error, age !== undefined ? `Feed updated ${age} s ago` : undefined].filter(Boolean).join(' · ');
+    ? [t('live.fromTimetable'), r.error].filter(Boolean).join(' · ')
+    : [r.error, age !== undefined ? t('live.feedAge', { s: age }) : undefined].filter(Boolean).join(' · ');
 }
 
 // Data switch (Live / Timetable) and its status line.
@@ -73,11 +74,11 @@ export function initModeSwitch(): void {
     }
     const reason = modeReason();
     dot?.classList.toggle('on', dataMode() === 'live');
-    if (label) label.textContent = dataMode() === 'live' ? 'Live' : 'Scheduled';
+    if (label) label.textContent = t(dataMode() === 'live' ? 'guide.live' : 'guide.scheduled');
     if (status) {
       status.textContent =
-        reason === 'no-internet' ? 'No internet: showing the timetable'
-          : reason === 'live-down' ? 'Live data unavailable: showing the timetable'
+        reason === 'no-internet' ? t('mode.noInternet')
+          : reason === 'live-down' ? t('mode.liveDown')
             : '';
       status.classList.toggle('error', reason === 'no-internet' || reason === 'live-down');
     }
@@ -97,13 +98,13 @@ export function initSaveOffline(map: MapboxMap): void {
   if (!button || !status) return;
   const mb = (bytes: number) => `${(bytes / 1e6).toFixed(bytes < 1e7 ? 1 : 0)} MB`;
   const showSaved = () => {
-    const t = savedAt();
-    status.textContent = t ? `Saved ${new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}` : '';
-    button.textContent = t ? 'Update offline copy' : 'Save for offline';
+    const at = savedAt();
+    status.textContent = at ? t('offline.saved', { date: new Date(at).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' }) }) : '';
+    button.textContent = t(at ? 'offline.update' : 'offline.save');
   };
   if (!('serviceWorker' in navigator)) {
     button.disabled = true;
-    status.textContent = 'not supported by this browser';
+    status.textContent = t('offline.unsupported');
     return;
   }
   button.addEventListener('click', async () => {
@@ -114,10 +115,10 @@ export function initSaveOffline(map: MapboxMap): void {
         status.textContent = `${Math.round((p.done / p.total) * 100)}% · ${mb(p.bytes)}`;
       });
       showSaved();
-      status.textContent += ` · ${mb(result.bytes)}${result.failed ? ` · ${result.failed} files missing` : ''}`;
+      status.textContent += ` · ${mb(result.bytes)}${result.failed ? ` · ${t('offline.missing', { n: result.failed })}` : ''}`;
       status.title = result.failedUrls.join('\n');
     } catch (err) {
-      status.textContent = `Not saved: ${(err as Error).message}`;
+      status.textContent = t('offline.notSaved', { error: (err as Error).message });
       status.classList.add('error');
     } finally {
       button.disabled = false;

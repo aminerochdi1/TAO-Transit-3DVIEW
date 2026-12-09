@@ -2,6 +2,7 @@ import type { Map as MapboxMap } from 'mapbox-gl';
 import { MAPBOX } from '../shared/config';
 import { makeLayersGlow } from './atmosphere';
 import { USE_MAPBOX } from './basemapchoice';
+import { t } from './i18n';
 
 // Map style rows in the map guide, for the online Mapbox map (disabled on the offline Dark Matter map):
 // - Light: Auto / Day / Dusk / Night
@@ -101,7 +102,7 @@ export function initMapStyle(map: MapboxMap): void {
         b.setAttribute('aria-pressed', String(b.dataset.value === value));
       }
     }
-    const hint = enabled ? '' : 'Only on the online map';
+    const hint = enabled ? '' : t('style.onlineOnly');
     lightGroup.title = lookGroup.title = hint;
   };
 
@@ -126,7 +127,7 @@ export function initMapStyle(map: MapboxMap): void {
     const err = e.error as { status?: number } | undefined;
     if (err?.status !== 429 || Date.now() < noticeUntil) return;
     noticeUntil = Date.now() + LIMIT_PAUSE_MS;
-    showNotice('Mapbox: too many requests (429). Some parts of the map may be missing for a few minutes.');
+    showNotice(t('style.tooMany'));
   });
 
   const onClick = (group: HTMLElement, attr: string, choose: (v: string) => void) =>

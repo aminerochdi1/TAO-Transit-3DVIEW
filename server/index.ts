@@ -84,10 +84,19 @@ app.use('/data', (req, res) => {
   res.status(req.path.endsWith('.pbf') ? 204 : 404).end();
 });
 
+// Language in the address: /fr and /en are the app page (the page reads the language from it).
+// "/fr/" goes to "/fr" so the page's relative links keep working.
+// (Express also matches "/fr" here, so only redirect when the address really ends with "/".)
+app.get(['/fr/', '/en/'], (req, res, next) => {
+  if (!req.originalUrl.split('?')[0].endsWith('/')) return next();
+  res.redirect(302, req.path.replace(/\/+$/, ''));
+});
+
 // Web frontend: Vite middleware with hot reload in dev, built files in production.
 if (isProd) {
   const webDir = path.join(ROOT, 'dist', 'web');
   app.use(express.static(webDir));
+  app.get(['/fr', '/en'], (_req, res) => res.sendFile(path.join(webDir, 'index.html')));
 } else {
   const { createServer } = await import('vite');
   const vite = await createServer({

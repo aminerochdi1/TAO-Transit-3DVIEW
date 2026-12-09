@@ -86,7 +86,7 @@
     </style>
   </head>
   <body>
-    <div id="loader" role="status" aria-live="polite" aria-label="Chargement de la carte">
+    <div id="loader" role="status" aria-live="polite" aria-label="Chargement de la carte" data-i18n-aria-label="loader.label">
       <div class="loader-logo">
         <img class="base" src="/tao-logo-white.png" alt="" />
         <img class="fill" src="/tao-logo-white.png" alt="TAO Orléans Métropole" />
@@ -94,84 +94,91 @@
     </div>
     <div id="map"></div>
     <div id="search" role="search">
-      <input id="search-input" type="search" placeholder="Search a stop or station" autocomplete="off" spellcheck="false"
-        role="combobox" aria-label="Search a stop or station" aria-autocomplete="list" aria-controls="search-results" aria-expanded="false" />
+      <input id="search-input" type="search" placeholder="Search a stop or station" data-i18n-placeholder="search.placeholder" autocomplete="off" spellcheck="false"
+        role="combobox" aria-label="Search a stop or station" data-i18n-aria-label="search.placeholder" aria-autocomplete="list" aria-controls="search-results" aria-expanded="false" />
       <ul id="search-results" role="listbox" hidden></ul>
     </div>
     <div id="ride-bar" role="status" hidden>
       <span class="chip" id="ride-line"></span>
       <span id="ride-to"></span>
       <span class="muted" id="ride-next"></span>
-      <button type="button" class="pill" id="ride-stop" title="Stop riding (Esc)">Stop</button>
+      <button type="button" class="pill" id="ride-stop" title="Stop riding (Esc)" data-i18n-title="ride.stopTitle" data-i18n="ride.stop">Stop</button>
     </div>
-    <aside id="lines-panel" class="collapsed" aria-label="Line filter">
+    <aside id="lines-panel" class="collapsed" aria-label="Line filter" data-i18n-aria-label="lines.aria">
       <header>
-        <h2>Lines <span class="muted" id="lines-count"></span></h2>
-        <button id="lines-toggle" class="ghost" type="button" aria-expanded="false" aria-controls="lines-body" title="Show the line filter">+</button>
+        <h2><span data-i18n="lines.title">Lines</span> <span class="muted" id="lines-count"></span></h2>
+        <button id="lines-toggle" class="ghost" type="button" aria-expanded="false" aria-controls="lines-body" title="Show the line filter" data-i18n-title="lines.show">+</button>
       </header>
       <div class="lines-body" id="lines-body">
         <div class="lines-actions">
-          <button type="button" class="pill" data-act="all">All</button>
-          <button type="button" class="pill" data-act="none">None</button>
-          <button type="button" class="pill" data-act="tram">Trams</button>
-          <button type="button" class="pill" data-act="bus">Buses</button>
+          <button type="button" class="pill" data-act="all" data-i18n="lines.all">All</button>
+          <button type="button" class="pill" data-act="none" data-i18n="lines.none">None</button>
+          <button type="button" class="pill" data-act="tram" data-i18n="lines.trams">Trams</button>
+          <button type="button" class="pill" data-act="bus" data-i18n="lines.buses">Buses</button>
         </div>
-        <div class="lines-label">Tram</div>
+        <div class="lines-label" data-i18n="common.tram">Tram</div>
         <div class="chips wrap" id="lines-trams"></div>
-        <div class="lines-label">Bus</div>
+        <div class="lines-label" data-i18n="common.bus">Bus</div>
         <div class="chips wrap" id="lines-bus"></div>
       </div>
     </aside>
-    <aside id="guide" aria-label="Map guide">
+    <aside id="guide" aria-label="Map guide" data-i18n-aria-label="guide.title">
       <header>
-        <h2>Map guide</h2>
-        <button id="guide-toggle" type="button" aria-expanded="true" aria-controls="guide-body" title="Hide the map guide">−</button>
+        <h2 data-i18n="guide.title">Map guide</h2>
+        <button id="guide-toggle" type="button" aria-expanded="true" aria-controls="guide-body" title="Hide the map guide" data-i18n-title="guide.hide">−</button>
       </header>
       <div class="guide-body" id="guide-body">
         <div class="guide-row">
-          <span class="sym sym-tram"></span><span>Tram</span><span class="chips" id="guide-trams"></span>
+          <span class="sym sym-tram"></span><span data-i18n="common.tram">Tram</span><span class="chips" id="guide-trams"></span>
         </div>
         <div class="guide-row">
-          <span class="sym sym-bus"></span><span>Bus</span><span class="muted" id="guide-bus-count"></span>
+          <span class="sym sym-bus"></span><span data-i18n="common.bus">Bus</span><span class="muted" id="guide-bus-count"></span>
         </div>
         <div class="guide-row">
-          <span class="sq-pair"><i class="sq sq-a" title="Tram A"></i><i class="sq sq-b" title="Tram B"></i><i class="sq sq-bus" title="Bus"></i></span><span id="guide-live-label">Live</span><span class="muted" id="guide-live">…</span>
+          <span class="sq-pair"><i class="sq sq-a" title="Tram A"></i><i class="sq sq-b" title="Tram B"></i><i class="sq sq-bus" title="Bus"></i></span><span id="guide-live-label" data-i18n="guide.live">Live</span><span class="muted" id="guide-live">…</span>
         </div>
         <div class="guide-row">
-          <span class="dot dot-data" id="data-dot"></span><span>Data</span>
-          <span class="seg" id="mode-switch" role="group" aria-label="Data source">
-            <button type="button" data-mode="live" aria-pressed="true" title="Live positions and delays from TAO">Live</button>
-            <button type="button" data-mode="timetable" aria-pressed="false" title="Positions and times from the timetable (works offline)">Timetable</button>
+          <span class="dot dot-data" id="data-dot"></span><span data-i18n="guide.data">Data</span>
+          <span class="seg" id="mode-switch" role="group" aria-label="Data source" data-i18n-aria-label="data.aria">
+            <button type="button" data-mode="live" aria-pressed="true" title="Live positions and delays from TAO" data-i18n-title="data.liveTitle" data-i18n="data.live">Live</button>
+            <button type="button" data-mode="timetable" aria-pressed="false" title="Positions and times from the timetable (works offline)" data-i18n-title="data.timetableTitle" data-i18n="data.timetable">Timetable</button>
           </span>
         </div>
         <div class="guide-row stack">
-          <span class="sym sym-light"></span><span>Light</span>
-          <span class="seg" id="map-light" role="group" aria-label="Map light">
-            <button type="button" data-value="auto" aria-pressed="false" title="Follows the time of day in Orléans">Auto</button>
-            <button type="button" data-value="day" aria-pressed="false">Day</button>
-            <button type="button" data-value="dusk" aria-pressed="false">Dusk</button>
-            <button type="button" data-value="night" aria-pressed="true">Night</button>
+          <span class="sym sym-light"></span><span data-i18n="light.row">Light</span>
+          <span class="seg" id="map-light" role="group" aria-label="Map light" data-i18n-aria-label="light.aria">
+            <button type="button" data-value="auto" aria-pressed="false" title="Follows the time of day in Orléans" data-i18n-title="light.autoTitle" data-i18n="light.auto">Auto</button>
+            <button type="button" data-value="day" aria-pressed="false" data-i18n="light.day">Day</button>
+            <button type="button" data-value="dusk" aria-pressed="false" data-i18n="light.dusk">Dusk</button>
+            <button type="button" data-value="night" aria-pressed="true" data-i18n="light.night">Night</button>
           </span>
         </div>
         <div class="guide-row stack">
-          <span class="sym sym-look"></span><span>Map</span>
-          <span class="seg" id="map-look" role="group" aria-label="Map look">
-            <button type="button" data-value="default" aria-pressed="true">Standard</button>
-            <button type="button" data-value="faded" aria-pressed="false">Faded</button>
-            <button type="button" data-value="monochrome" aria-pressed="false" title="Monochrome">Mono</button>
+          <span class="sym sym-look"></span><span data-i18n="look.row">Map</span>
+          <span class="seg" id="map-look" role="group" aria-label="Map look" data-i18n-aria-label="look.aria">
+            <button type="button" data-value="default" aria-pressed="true" data-i18n="look.default">Standard</button>
+            <button type="button" data-value="faded" aria-pressed="false" data-i18n="look.faded">Faded</button>
+            <button type="button" data-value="monochrome" aria-pressed="false" title="Monochrome" data-i18n-title="look.monoTitle" data-i18n="look.mono">Mono</button>
           </span>
         </div>
-        <div class="guide-row"><span class="dot dot-tram"></span><span>Tram stop</span><span></span></div>
-        <div class="guide-row"><span class="dot"></span><span>Bus stop</span><span class="muted">zoom in</span></div>
+        <div class="guide-row">
+          <span class="sym sym-lang">文</span><span data-i18n="lang.row">Language</span>
+          <span class="seg" role="group" aria-label="Language" data-i18n-aria-label="lang.row">
+            <a data-lang="fr" href="/fr">FR</a>
+            <a data-lang="en" href="/en">EN</a>
+          </span>
+        </div>
+        <div class="guide-row"><span class="dot dot-tram"></span><span data-i18n="guide.tramStop">Tram stop</span><span></span></div>
+        <div class="guide-row"><span class="dot"></span><span data-i18n="guide.busStop">Bus stop</span><span class="muted" data-i18n="guide.zoomIn">zoom in</span></div>
         <div class="guide-row"><span class="sym sym-limit"></span><span>Orléans Métropole</span><span></span></div>
-        <div class="guide-row"><span class="dot dot-you"></span><span>You</span><span class="muted">◎ to follow</span></div>
+        <div class="guide-row"><span class="dot dot-you"></span><span data-i18n="guide.you">You</span><span class="muted" data-i18n="guide.toFollow">◎ to follow</span></div>
       </div>
       <footer>
         <div id="status"></div>
-        <div id="geo-status">Location off</div>
+        <div id="geo-status" data-i18n="geo.off">Location off</div>
         <div id="mode-status"></div>
         <div class="offline-row">
-          <button type="button" class="pill" id="save-offline" title="Download the map and 7 days of timetables to use without internet">Save for offline</button>
+          <button type="button" class="pill" id="save-offline" title="Download the map and 7 days of timetables to use without internet" data-i18n-title="offline.saveTitle" data-i18n="offline.save">Save for offline</button>
           <span id="offline-status"></span>
         </div>
       </footer>

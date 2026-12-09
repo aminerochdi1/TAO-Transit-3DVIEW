@@ -1,4 +1,5 @@
 import { GeolocateControl, type Map as MapboxMap } from 'mapbox-gl';
+import { LOCALE, t } from './i18n';
 
 // "Where am I": live position that keeps updating, with the camera following you.
 // Tap the target button to start. Dragging the map pauses following (the dot keeps moving);
@@ -36,15 +37,15 @@ export function addLocation(map: MapboxMap, statusEl: HTMLElement | null): Geolo
   const describe = () => {
     if (!last) return;
     const acc = Math.round(last.accuracy);
-    const quality = acc <= PRECISE_M ? 'precise' : acc <= APPROX_M ? 'approximate' : 'rough, no GPS';
-    const mode = following ? 'Following' : 'Paused, tap ◎ to follow';
-    show(`You: ±${acc} m (${quality}) · ${mode} · ${new Date().toLocaleTimeString()}`, acc > APPROX_M);
+    const quality = t(acc <= PRECISE_M ? 'geo.precise' : acc <= APPROX_M ? 'geo.approximate' : 'geo.rough');
+    const mode = t(following ? 'geo.following' : 'geo.paused');
+    show(t('geo.you', { acc, quality, mode, time: new Date().toLocaleTimeString(LOCALE) }), acc > APPROX_M);
   };
 
   geolocate.on('trackuserlocationstart', () => {
     following = true;
     if (last) describe();
-    else show('Locating…');
+    else show(t('geo.locating'));
   });
   geolocate.on('trackuserlocationend', () => {
     following = false;
@@ -64,12 +65,11 @@ export function addLocation(map: MapboxMap, statusEl: HTMLElement | null): Geolo
     }
     describe();
   });
-  geolocate.on('outofmaxbounds', () => show('You are outside Orléans Métropole', true));
+  geolocate.on('outofmaxbounds', () => show(t('geo.outside'), true));
   geolocate.on('error', (e) => {
     // 1 = permission denied, 2 = position unavailable, 3 = timeout
     const code = e.code;
-    show(code === 1 ? 'Location blocked: allow it in the browser (and "Precise location" on phones)'
-      : code === 3 ? 'Location timed out, still trying…' : 'Location unavailable (no signal)', true);
+    show(t(code === 1 ? 'geo.blocked' : code === 3 ? 'geo.timeout' : 'geo.unavailable'), true);
   });
 
   return geolocate;
