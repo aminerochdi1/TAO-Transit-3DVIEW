@@ -108,3 +108,13 @@ git push origin main
 ```
 
 Settings go in `deploy/deploy.env` (copy `deploy/deploy.env.example`). Details: `../docs/DEPLOYMENT.md`.
+
+## Licence
+
+The code of this project is under the **PolyForm Noncommercial License 1.0.0** (see `LICENSE.md`):
+free for personal use, study and research, and for charities, schools, public research bodies and
+government institutions; **no commercial use**.
+For any commercial use, ask the author for a separate licence.
+
+The data the app shows is not covered by this licence: it stays under its own terms
+(see "Open data and sources" above).
