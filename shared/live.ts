@@ -63,3 +63,8 @@ export type StopDepartures = {
 
 // One message of GET /api/vehicles/stream (event "vehicles").
 export type VehiclesMessage = { now: number; data: VehiclesResponse };
+
+// Every stop of one trip, for the ride-along panel (/api/trips/:id, or the timetable offline).
+// time: expected departure (arrival at the last stop), in ms; realtime when TAO gave a prediction.
+export type TripStopInfo = { name: string; dist: number; time: number; scheduled: number; realtime: boolean };
+export type TripDetails = { tripId: string; stops: TripStopInfo[] };

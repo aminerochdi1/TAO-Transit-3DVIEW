@@ -3,6 +3,7 @@ import { MAPBOX } from '../shared/config';
 import { makeLayersGlow } from './atmosphere';
 import { USE_MAPBOX } from './basemapchoice';
 import { t } from './i18n';
+import { showNotice } from './notice';
 
 // Map style rows in the map guide, for the online Mapbox map (disabled on the offline Dark Matter map):
 // - Light: Auto / Day / Dusk / Night
@@ -20,23 +21,6 @@ const KEY = { light: 'tao.mapLight', look: 'tao.mapLook' };
 const FIXED_3D: Toggles = { trees: true, shadows: false, lit: true };
 const AUTO_CHECK_MS = 10 * 60_000;
 const LIMIT_PAUSE_MS = 5 * 60_000; // at most one "Too Many Requests" notice in this time
-const NOTICE_MS = 8000;
-
-// Small message at the top of the map; closes by itself or when tapped.
-function showNotice(text: string): void {
-  let el = document.getElementById('map-notice');
-  if (!el) {
-    el = document.createElement('div');
-    el.id = 'map-notice';
-    el.setAttribute('role', 'alert');
-    el.addEventListener('click', () => el!.classList.remove('show'));
-    document.body.appendChild(el);
-  }
-  el.textContent = text;
-  el.classList.add('show');
-  clearTimeout(Number(el.dataset.timer));
-  el.dataset.timer = String(setTimeout(() => el!.classList.remove('show'), NOTICE_MS));
-}
 // Our 3D layers (buildings.ts, vehicles3d.ts).
 const OUR_3D_LAYERS = ['tao-buildings', 'tao-vehicles-3d'];
 

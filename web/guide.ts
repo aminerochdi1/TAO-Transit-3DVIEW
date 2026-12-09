@@ -3,7 +3,7 @@ import type { VehiclesResponse } from '../shared/live';
 import { chooseMode, dataMode, modeReason, onModeChange, type DataMode } from './mode';
 import { saveForOffline, savedAt } from './offline';
 import type { NetworkSummary } from './network';
-import { announceOpen, foldWhenOtherOpens, isCompact } from './layout';
+import { announceOpen, foldWhenOtherOpens } from './layout';
 import { LOCALE, t } from './i18n';
 
 // Map guide card (markup in index.html): fills the line badges from the loaded data and handles collapse.
@@ -19,8 +19,8 @@ export function initGuide(): void {
     toggle.setAttribute('aria-expanded', String(!collapsed));
     toggle.title = t(collapsed ? 'guide.show' : 'guide.hide');
   };
-  // Phones and short screens: start as a small pill so the map stays visible.
-  if (isCompact()) setCollapsed(true);
+  // Starts folded on every screen (a small pill), so the map stays visible; + opens it.
+  setCollapsed(true);
   toggle.addEventListener('click', () => {
     const collapse = !guide.classList.contains('collapsed');
     setCollapsed(collapse);

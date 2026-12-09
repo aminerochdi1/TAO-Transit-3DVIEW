@@ -94,7 +94,7 @@ export async function saveForOffline(map: MapboxMap, onProgress: (p: SaveProgres
   })();
 
   // The app itself: the page and every file it loaded from our server.
-  const app = new Set<string>(['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/apple-touch-icon.png']);
+  const app = new Set<string>(['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/apple-touch-icon.png', '/sounds/stop-alert.mp3']);
   for (const e of performance.getEntriesByType('resource')) {
     const u = new URL(e.name);
     if (u.origin === location.origin && !u.pathname.startsWith('/api/') && !u.pathname.startsWith('/data/')) app.add(u.pathname + u.search);

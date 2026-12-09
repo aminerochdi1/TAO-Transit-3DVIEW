@@ -9,6 +9,7 @@ import { addVehicles3d, type Vehicle3dState } from './vehicles3d';
 import { announceOpen } from './layout';
 import { dataMode, hasInternet, modeReason, onModeChange, setLiveDown } from './mode';
 import { scheduledVehicles, today } from './timetable';
+import { closeRidePanel, openRidePanel, refreshRideTrip, updateRidePanel } from './ridepanel';
 import { t as tr } from './i18n';
 
 // Live vehicles from GET /api/vehicles: big squares with the line number inside. Trams in their line
@@ -314,6 +315,17 @@ export function addVehicles(map: MapboxMap): void {
     stopRide();
   });
   document.getElementById('ride-stop')?.addEventListener('click', () => stopRide());
+  // The arrow hides the details (keeps riding); tap it again to show them.
+  document.getElementById('ride-min')?.addEventListener('click', (e) => {
+    const panel = document.getElementById('ride-bar');
+    const btn = e.currentTarget as HTMLButtonElement;
+    const min = !panel?.classList.contains('min');
+    panel?.classList.toggle('min', min);
+    btn.textContent = min ? '▴' : '▾';
+    btn.setAttribute('aria-expanded', String(!min));
+    btn.title = tr(min ? 'ride.show' : 'ride.hide');
+    btn.setAttribute('aria-label', btn.title);
+  });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && ride) stopRide();
   });
@@ -324,7 +336,8 @@ export function addVehicles(map: MapboxMap): void {
 
 const RIDE_PITCH = Math.min(74, MAX_PITCH);
 const RIDE_ZOOM = 18.3;
-type Ride = { id: string; heading?: number; barAt: number; padding: ReturnType<MapboxMap['getPadding']> };
+const TRIP_REFRESH_MS = 30_000; // reload the trip's stop times while riding (TAO updates them)
+type Ride = { id: string; heading?: number; barAt: number; tripAt: number; padding: ReturnType<MapboxMap['getPadding']> };
 let ride: Ride | undefined;
 let mapRef: MapboxMap | undefined;
 const rideListeners: ((riding: boolean) => void)[] = [];
@@ -334,13 +347,12 @@ export function startRide(id: string): void {
   const map = mapRef;
   if (!map || !tracks.has(id)) return;
   if (!ride) {
-    const padding = map.getPadding();
-    // Look-at point low on the screen: the vehicle sits in the lower part, the road ahead fills the view.
-    map.setPadding({ top: Math.round(map.getContainer().clientHeight * 0.45), bottom: 0, left: 0, right: 0 });
-    ride = { id, barAt: 0, padding };
+    ride = { id, barAt: 0, tripAt: performance.now(), padding: map.getPadding() };
     map.jumpTo({ zoom: Math.max(map.getZoom(), RIDE_ZOOM) }); // then the zoom is yours (wheel / pinch)
-  } else ride = { ...ride, id, heading: undefined };
+  } else ride = { ...ride, id, heading: undefined, tripAt: performance.now() };
   document.getElementById('ride-bar')?.removeAttribute('hidden');
+  openRidePanel(tracks.get(id)!.vehicle);
+  placeRideCamera();
   announceOpen('ride'); // small screens: fold the guide and line filter out of the way
   for (const fn of rideListeners) fn(true);
 }
@@ -349,8 +361,31 @@ export function stopRide(): void {
   if (!ride || !mapRef) return;
   mapRef.setPadding(ride.padding);
   ride = undefined;
+  panelObserver?.disconnect();
+  closeRidePanel();
   document.getElementById('ride-bar')?.setAttribute('hidden', '');
   for (const fn of rideListeners) fn(false);
+}
+
+// Look-at point low in the free part of the screen: the vehicle sits in its lower part, the road ahead
+// fills the view. On phones the ride panel covers the bottom, so the free part ends above it.
+let panelObserver: ResizeObserver | undefined;
+function placeRideCamera(): void {
+  const map = mapRef;
+  const panel = document.getElementById('ride-bar');
+  if (!map || !panel || !ride) return;
+  const apply = () => {
+    if (!ride) return;
+    const h = map.getContainer().clientHeight;
+    const r = panel.getBoundingClientRect();
+    const fullWidth = r.width > map.getContainer().clientWidth * 0.8; // bottom sheet (phones)
+    const bottom = fullWidth ? Math.max(0, Math.round(h - r.top)) : 0;
+    map.setPadding({ top: Math.round((h - bottom) * 0.45), bottom, left: 0, right: 0 });
+  };
+  apply();
+  panelObserver?.disconnect();
+  panelObserver = new ResizeObserver(apply);
+  panelObserver.observe(panel);
 }
 
 function rideCamera(map: MapboxMap, dtS: number): void {
@@ -374,24 +409,13 @@ function rideCamera(map: MapboxMap, dtS: number): void {
     map.jumpTo({ center: centre, bearing: ride.heading ?? map.getBearing(), pitch: RIDE_PITCH }, { rideCamera: true });
   }
 
-  // Ride bar, twice a second: line, destination, next stop.
+  // Ride panel, twice a second; the trip's stop times are reloaded every TRIP_REFRESH_MS.
   const nowMs = performance.now();
   if (nowMs - ride.barAt < 500) return;
   ride.barAt = nowMs;
-  const v = t.vehicle;
-  const shown = t.shown;
-  const atStop = shown === undefined ? undefined : v.nextStops?.find((s) => Math.abs(s.dist - shown) < 15);
-  const next = v.nextStops?.find((s) => shown === undefined || s.dist > shown + 15);
-  const away = next && shown !== undefined ? Math.round((next.dist - shown) / 10) * 10 : undefined;
-  const line = LINES.get(v.line);
-  const chip = document.getElementById('ride-line');
-  if (chip) {
-    chip.textContent = v.line;
-    chip.style.setProperty('--chip-bg', line?.color ?? '#888');
-    chip.style.setProperty('--chip-fg', line?.textColor ?? '#fff');
+  if (nowMs - ride.tripAt > TRIP_REFRESH_MS) {
+    ride.tripAt = nowMs;
+    refreshRideTrip(t.vehicle);
   }
-  const to = document.getElementById('ride-to');
-  if (to) to.textContent = v.destination ? `→ ${v.destination}` : tr(v.mode === 'tram' ? 'common.tram' : 'common.bus');
-  const nextEl = document.getElementById('ride-next');
-  if (nextEl) nextEl.textContent = atStop ? tr('ride.at', { stop: atStop.name }) : next ? `${tr('ride.next', { stop: next.name })}${away !== undefined ? ` · ${away} m` : ''}` : '';
+  updateRidePanel(t.vehicle, t.shown);
 }

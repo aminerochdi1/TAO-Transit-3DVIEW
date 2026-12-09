@@ -6,7 +6,7 @@
 // - Timetables and the métropole outline: network first, saved copy offline.
 // - Live data (/api/vehicles, /api/stops, /api/health): never saved, always live.
 
-const VERSION = 'v1';
+const VERSION = 'v2';
 const APP = `tao-app-${VERSION}`;
 const DATA = 'tao-data';
 const BASEMAP = 'tao-basemap';
@@ -26,7 +26,8 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-const saveable = (res) => res && (res.ok || res.status === 204) && res.type !== 'opaque';
+// 206 (part of a file, e.g. audio) cannot be stored in the cache.
+const saveable = (res) => res && (res.ok || res.status === 204) && res.status !== 206 && res.type !== 'opaque';
 
 async function networkFirst(request, cacheName, key = request, timeoutMs = NETWORK_TIMEOUT_MS) {
   const cache = await caches.open(cacheName);
@@ -35,7 +36,7 @@ async function networkFirst(request, cacheName, key = request, timeoutMs = NETWO
       fetch(request),
       new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), timeoutMs)),
     ]);
-    if (saveable(res)) await cache.put(key, res.clone());
+    if (saveable(res)) await cache.put(key, res.clone()).catch(() => undefined);
     return res;
   } catch (err) {
     const saved = await cache.match(key);
@@ -64,11 +65,16 @@ async function staleWhileRevalidate(event, request, cacheName) {
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
+  // Audio asks for parts of the file (Range): straight from the network, which answers that itself;
+  // offline, the whole saved file (the alert sound is saved by "Save for offline").
+  if (request.headers.has('range')) {
+    return event.respondWith(fetch(request).catch(async (err) => (await caches.match(request.url)) ?? Promise.reject(err)));
+  }
   const url = new URL(request.url);
 
   if (url.origin === self.location.origin) {
     const p = url.pathname;
-    if (p.startsWith('/api/vehicles') || p.startsWith('/api/stops') || p === '/api/health') return; // live only
+    if (p.startsWith('/api/vehicles') || p.startsWith('/api/stops') || p.startsWith('/api/trips') || p === '/api/health') return; // live only
     if (p.startsWith('/data/')) return event.respondWith(staleWhileRevalidate(event, request, DATA));
     // Timetables can take a few seconds to build on the server the first time: wait longer for them.
     if (p.startsWith('/api/')) return event.respondWith(networkFirst(request, DATA, request, 30000));

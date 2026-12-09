@@ -14,9 +14,29 @@ common.bus = Bus
 
 ride.stop = Stop
 ride.stopTitle = Stop riding (Esc)
-ride.at = At {stop}
-ride.next = Next: {stop}
 ride.along = Ride along
+ride.nextStop = Next stop
+ride.atStop = At the stop
+ride.end = Terminus
+ride.stopOf = Stop {n} of {total}
+ride.nextStops = Next stops
+ride.realtime = Real-time
+ride.scheduled = Timetable
+ride.hide = Hide details
+ride.show = Show details
+ride.alertHint = Tap your stop to get an alert before you reach it.
+ride.alertSet = Alert set for {stop}. Tap it again to cancel.
+ride.alertTag = Alert
+ride.alertTitle = Your stop is coming: {stop}
+ride.alertBody = {line} reaches {stop} in about {n} min.
+ride.alertPageOnly = Notifications are off: the alert will show in this page only, keep it open.
+ride.stopFollowing = Stop following
+ride.noStops = Stop list unavailable for this vehicle
+ride.loading = Loading the stops…
+ride.positionAge = Position reported {age} ago, then estimated
+ride.timesLive = Times updated by TAO
+ride.timesTimetable = Times from the timetable
+ride.offset = Real-time times include +{n} min
 
 lines.title = Lines
 lines.aria = Line filter
@@ -132,3 +152,5 @@ stop.footerTimetable = Times from the timetable
 stop.offsetNote = Real-time times include +{n} min: TAO's live data reaches our server late.
 stop.loading = Loading departures…
 stop.unavailable = Departures unavailable ({error})
+
+report.problem = Report a problem

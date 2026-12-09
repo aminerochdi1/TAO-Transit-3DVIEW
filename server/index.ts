@@ -3,7 +3,7 @@ import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import express from 'express';
 import { getBoundary } from './boundary.js';
-import { departures, startLive, timetableFor } from './live.js';
+import { departures, startLive, timetableFor, tripDetails } from './live.js';
 import { vehiclesOnce, vehiclesStream } from './broadcast.js';
 import { startFileLogs } from './logger.js';
 import { parisNow } from './gtfs.js';
@@ -49,6 +49,14 @@ app.get('/api/boundary', async (_req, res) => {
 // pushed to every open map over one connection each, or answered once (fallback).
 app.get('/api/vehicles/stream', vehiclesStream);
 app.get('/api/vehicles', vehiclesOnce);
+
+// Every stop of a trip with its expected time (ride-along panel). Live data: not cached.
+app.get('/api/trips/:id', (req, res) => {
+  const answer = tripDetails(req.params.id);
+  res.set('Cache-Control', 'no-store');
+  if (!answer) return void res.status(404).json({ error: 'unknown trip' });
+  res.json(answer);
+});
 
 // Next departures at a stop (timetable + real-time delays) and the lines serving it.
 app.get('/api/stops/:id/departures', (req, res) => {

@@ -98,12 +98,35 @@
         role="combobox" aria-label="Search a stop or station" data-i18n-aria-label="search.placeholder" aria-autocomplete="list" aria-controls="search-results" aria-expanded="false" />
       <ul id="search-results" role="listbox" hidden></ul>
     </div>
-    <div id="ride-bar" role="status" hidden>
-      <span class="chip" id="ride-line"></span>
-      <span id="ride-to"></span>
-      <span class="muted" id="ride-next"></span>
-      <button type="button" class="pill" id="ride-stop" title="Stop riding (Esc)" data-i18n-title="ride.stopTitle" data-i18n="ride.stop">Stop</button>
-    </div>
+    <section id="ride-bar" aria-live="polite" hidden>
+      <header class="ride-head">
+        <span class="chip ride-chip" id="ride-line"></span>
+        <div class="ride-title">
+          <div class="muted" id="ride-kind"></div>
+          <div class="ride-dest" id="ride-to"></div>
+          <span class="ride-badge" id="ride-badge"></span>
+        </div>
+        <button type="button" class="ride-close" id="ride-min" aria-expanded="true" title="Hide details" data-i18n-title="ride.hide" aria-label="Hide details" data-i18n-aria-label="ride.hide">▾</button>
+      </header>
+      <div class="ride-scroll">
+        <div class="ride-next">
+          <div class="ride-label" id="ride-next-label" data-i18n="ride.nextStop">Next stop</div>
+          <div class="ride-next-row">
+            <span class="ride-next-name" id="ride-next-name"></span>
+            <span class="ride-next-eta" id="ride-next-eta"></span>
+            <span class="muted" id="ride-next-clock"></span>
+          </div>
+        </div>
+        <ol class="ride-strip" data-detail id="ride-strip"></ol>
+        <div class="muted small" data-detail id="ride-progress"></div>
+        <button type="button" class="pill ride-stop-btn" id="ride-stop" title="Esc" data-i18n="ride.stopFollowing">Stop following</button>
+        <div class="ride-label" data-detail data-i18n="ride.nextStops">Next stops</div>
+        <ol class="ride-stops" data-detail id="ride-stops"></ol>
+        <p class="muted small ride-alert-hint" data-detail id="ride-alert-hint"></p>
+        <ul class="ride-info muted small" data-detail id="ride-info"></ul>
+        <a class="report-link" data-detail href="https://github.com/aminerochdi1/TAO-Transit-3DVIEW/issues" target="_blank" rel="noopener" data-i18n="report.problem">Report a problem</a>
+      </div>
+    </section>
     <aside id="lines-panel" class="collapsed" aria-label="Line filter" data-i18n-aria-label="lines.aria">
       <header>
         <h2><span data-i18n="lines.title">Lines</span> <span class="muted" id="lines-count"></span></h2>
@@ -122,10 +145,10 @@
         <div class="chips wrap" id="lines-bus"></div>
       </div>
     </aside>
-    <aside id="guide" aria-label="Map guide" data-i18n-aria-label="guide.title">
+    <aside id="guide" class="collapsed" aria-label="Map guide" data-i18n-aria-label="guide.title">
       <header>
         <h2 data-i18n="guide.title">Map guide</h2>
-        <button id="guide-toggle" type="button" aria-expanded="true" aria-controls="guide-body" title="Hide the map guide" data-i18n-title="guide.hide">−</button>
+        <button id="guide-toggle" type="button" aria-expanded="false" aria-controls="guide-body" title="Show the map guide" data-i18n-title="guide.show">+</button>
       </header>
       <div class="guide-body" id="guide-body">
         <div class="guide-row">
@@ -181,6 +204,7 @@
           <button type="button" class="pill" id="save-offline" title="Download the map and 7 days of timetables to use without internet" data-i18n-title="offline.saveTitle" data-i18n="offline.save">Save for offline</button>
           <span id="offline-status"></span>
         </div>
+        <a class="report-link" href="https://github.com/aminerochdi1/TAO-Transit-3DVIEW/issues" target="_blank" rel="noopener" data-i18n="report.problem">Report a problem</a>
       </footer>
     </aside>
     <script type="module" src="./main.ts"></script>

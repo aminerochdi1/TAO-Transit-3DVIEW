@@ -14,9 +14,29 @@ common.bus = Bus
 
 ride.stop = Arrêter
 ride.stopTitle = Arrêter de suivre (Échap)
-ride.at = À {stop}
-ride.next = Prochain arrêt : {stop}
 ride.along = Suivre ce véhicule
+ride.nextStop = Prochain arrêt
+ride.atStop = À l'arrêt
+ride.end = Terminus
+ride.stopOf = Arrêt {n} sur {total}
+ride.nextStops = Prochains arrêts
+ride.realtime = Temps réel
+ride.scheduled = Horaires
+ride.hide = Masquer les détails
+ride.show = Afficher les détails
+ride.alertHint = Touchez votre arrêt pour être prévenu avant d'y arriver.
+ride.alertSet = Alerte activée pour {stop}. Touchez-le à nouveau pour annuler.
+ride.alertTag = Alerte
+ride.alertTitle = Votre arrêt approche : {stop}
+ride.alertBody = {line} arrive à {stop} dans environ {n} min.
+ride.alertPageOnly = Notifications désactivées : l'alerte s'affichera seulement dans cette page, gardez-la ouverte.
+ride.stopFollowing = Arrêter de suivre
+ride.noStops = Liste des arrêts indisponible pour ce véhicule
+ride.loading = Chargement des arrêts…
+ride.positionAge = Position reçue il y a {age}, puis estimée
+ride.timesLive = Horaires mis à jour par TAO
+ride.timesTimetable = Horaires théoriques
+ride.offset = Les horaires en temps réel incluent +{n} min
 
 lines.title = Lignes
 lines.aria = Filtre des lignes
@@ -132,3 +152,5 @@ stop.footerTimetable = Horaires théoriques
 stop.offsetNote = Les horaires en temps réel incluent +{n} min : les données en direct de TAO arrivent en retard sur notre serveur.
 stop.loading = Chargement des départs…
 stop.unavailable = Départs indisponibles ({error})
+
+report.problem = Signaler un problème

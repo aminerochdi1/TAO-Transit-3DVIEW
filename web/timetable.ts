@@ -1,5 +1,5 @@
 import { pointAt } from '../shared/geo';
-import type { Departure, LiveVehicle, StopDepartures, StopSide } from '../shared/live';
+import type { Departure, LiveVehicle, StopDepartures, StopSide, TripDetails } from '../shared/live';
 import { distanceM, STOP_GROUP_M, stopBaseName } from '../shared/stops';
 import { expandTrip, type CompactTimetable, type TimetableTrip } from '../shared/timetable';
 import { compareLines, LINES, SHAPES } from './network';
@@ -168,4 +168,18 @@ export function scheduledDepartures(day: Day, stopId: string, nowMs = Date.now()
   }
   sides.sort((a, b) => Number(b.towards.length > 0) - Number(a.towards.length > 0) || a.name.localeCompare(b.name, 'fr', { numeric: true }));
   return { stop: { id: stopId, name: base }, lines: [...lines.values()].sort(compareLines), sides, timetableReady: true };
+}
+
+// All stops of a trip from the timetable (ride-along panel in timetable mode or offline).
+export function scheduledTrip(day: Day, tripId: string): TripDetails | undefined {
+  const trip = day.trips.find((x) => x.id === tripId);
+  if (!trip) return undefined;
+  const last = trip.stops.length - 1;
+  return {
+    tripId,
+    stops: trip.stops.map((s, i) => {
+      const time = (day.midnight + (i === last ? trip.arr[i] : trip.dep[i])) * 1000;
+      return { name: stopBaseName(day.stops[s][1]), dist: trip.dist[i], time, scheduled: time, realtime: false };
+    }),
+  };
 }

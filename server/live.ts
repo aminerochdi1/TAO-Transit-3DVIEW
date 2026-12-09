@@ -1,9 +1,9 @@
 import { FEEDS, REALTIME_OFFSET_MIN } from '../shared/config.js';
-import type { Departure, LiveVehicle, StopDepartures, StopSide, VehiclesResponse } from '../shared/live.js';
+import type { Departure, LiveVehicle, StopDepartures, StopSide, TripDetails, VehiclesResponse } from '../shared/live.js';
 import { stopBaseName } from '../shared/stops.js';
 import { decodeTripUpdates, decodeVehiclePositions, type TripUpdate, type VehiclePosition } from './gtfsrt.js';
 import { loadGtfs, loadTimetable, parisNow, previousDate, stopGroup, type Gtfs, type Timetable } from './gtfs.js';
-import { loadShapes, trackFor } from './tracks.js';
+import { loadShapes, trackFor, tripStopDistances } from './tracks.js';
 import { publishVehicles, viewerCount } from './broadcast.js';
 import { timetableExport } from './export.js';
 
@@ -274,5 +274,26 @@ export function departures(stopId: string): StopDepartures | undefined {
     sides,
     timetableReady: timetable !== undefined,
     realtimeAt: tripUpdatesAt,
+  };
+}
+
+// All stops of a trip with their expected times, for the ride-along panel.
+export function tripDetails(tripId: string): TripDetails | undefined {
+  const stops = timetable?.byTrip.get(tripId);
+  if (!gtfs || !stops?.length) return undefined;
+  const dists = tripStopDistances(gtfs, tripId, stops);
+  const midnightMs = parisNow().midnightMs;
+  const tu = tripUpdates.get(tripId);
+  return {
+    tripId,
+    stops: stops.map((s, i) => {
+      const last = i === stops.length - 1;
+      const scheduled = midnightMs + (last ? s.arr : s.dep) * 1000;
+      const rt = realtimeAt(tu, s.stopId);
+      const realtime = rt.time !== undefined || rt.delay !== undefined;
+      // Same +REALTIME_OFFSET_MIN as the stop departures, so both show the same times.
+      const time = (rt.time !== undefined ? rt.time * 1000 : scheduled + (rt.delay ?? 0) * 1000) + (realtime ? REALTIME_OFFSET_MIN * 60_000 : 0);
+      return { name: stopBaseName(gtfs!.stops.get(s.stopId)?.name ?? ''), dist: Math.round(dists?.[i] ?? 0), time, scheduled, realtime };
+    }),
   };
 }
