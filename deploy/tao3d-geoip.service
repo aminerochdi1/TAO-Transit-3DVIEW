@@ -1,0 +1,9 @@
+# Monthly location database refresh (see update-geoip.sh). Installed by server-setup.sh.
+[Unit]
+Description=TAO 3D Viewer: download the DB-IP location database
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tao3d/app/deploy/update-geoip.sh

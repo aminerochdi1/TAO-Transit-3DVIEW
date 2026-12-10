@@ -62,7 +62,7 @@ if [[ $SETUP == 1 ]]; then
 fi
 
 step "Updating the app on the server"
-remote "sudo -u tao bash -c 'set -e; cd /opt/tao3d/app; git fetch -q origin $GIT_BRANCH; git reset -q --hard origin/$GIT_BRANCH; printf \"VITE_MAPBOX_TOKEN=%s\\\\n\" '$MAPBOX_TOKEN' > .env; npm ci --no-audit --no-fund --loglevel=error; npm run build' && sudo systemctl restart tao3d"
+remote "sudo -u tao bash -c 'set -e; cd /opt/tao3d/app; git fetch -q origin $GIT_BRANCH; git reset -q --hard origin/$GIT_BRANCH; bash deploy/set-env.sh .env VITE_MAPBOX_TOKEN '$MAPBOX_TOKEN'; npm ci --no-audit --no-fund --loglevel=error; npm run build' && sudo systemctl restart tao3d"
 
 step "Checking https://$DOMAIN"
 for _ in $(seq 1 30); do

@@ -6,7 +6,7 @@
 // - Timetables and the métropole outline: network first, saved copy offline.
 // - Live data (/api/vehicles, /api/stops, /api/health): never saved, always live.
 
-const VERSION = 'v2';
+const VERSION = 'v3';
 const APP = `tao-app-${VERSION}`;
 const DATA = 'tao-data';
 const BASEMAP = 'tao-basemap';
@@ -79,7 +79,11 @@ self.addEventListener('fetch', (event) => {
     // Timetables can take a few seconds to build on the server the first time: wait longer for them.
     if (p.startsWith('/api/')) return event.respondWith(networkFirst(request, DATA, request, 30000));
     // Pages: one saved copy of the app page, whatever the address.
-    if (request.mode === 'navigate') return event.respondWith(networkFirst(request, APP, '/'));
+    // App page (/, /fr, /en): one saved copy whatever the address. Other pages (privacy) under their own address.
+    if (request.mode === 'navigate') {
+      const appPage = p === '/' || /^\/(fr|en)\/?$/.test(p);
+      return event.respondWith(networkFirst(request, APP, appPage ? '/' : request));
+    }
     return event.respondWith(networkFirst(request, APP));
   }
 

@@ -8,6 +8,8 @@
 #   /opt/tao3d/gtfs     TAO timetable (downloaded here, refreshed weekly)
 #   /opt/tao3d/scripts  data scripts (uploaded by deploy.sh --data)
 #   /opt/tao3d/logs     app logs, one file per day
+#   /opt/tao3d/stats    visit statistics (daily totals, SQLite)
+#   /opt/tao3d/geoip    DB-IP location database (refreshed monthly)
 #   service tao3d (Node.js on 127.0.0.1:3000) behind nginx with a Let's Encrypt certificate
 set -euo pipefail
 
@@ -35,8 +37,9 @@ echo "node $(node -v), npm $(npm -v)"
 
 step "User and folders"
 id tao >/dev/null 2>&1 || useradd --system --home-dir "$BASE" --shell /usr/sbin/nologin tao
-mkdir -p "$BASE"/{data,gtfs,logs,scripts}
-chown tao:tao "$BASE" "$BASE"/{data,gtfs,logs,scripts}
+mkdir -p "$BASE"/{data,gtfs,logs,scripts,stats,geoip}
+chown tao:tao "$BASE" "$BASE"/{data,gtfs,logs,scripts,stats,geoip}
+chmod 750 "$BASE/stats"
 
 step "App code ($GIT_REPO, $GIT_BRANCH)"
 if [[ ! -d "$BASE/app/.git" ]]; then
@@ -56,18 +59,24 @@ done
 step "Timetable (GTFS)"
 NO_RESTART=1 "$BASE/app/deploy/update-gtfs.sh" --force
 
+step "Location database (DB-IP Lite, for visit statistics)"
+NO_RESTART=1 "$BASE/app/deploy/update-geoip.sh" || echo "WARNING: location database not downloaded (visits are still counted, without region)"
+
 step "Build"
-# Mapbox token for the web build (src/.env is not in git).
-printf "VITE_MAPBOX_TOKEN=%s\n" "$MAPBOX_TOKEN" | sudo -u tao tee "$BASE/app/.env" >/dev/null
+# Mapbox token for the web build (src/.env is not in git). Other lines of .env (admin login) are kept.
+sudo -u tao bash "$BASE/app/deploy/set-env.sh" "$BASE/app/.env" VITE_MAPBOX_TOKEN "$MAPBOX_TOKEN"
 sudo -u tao bash -c "cd '$BASE/app' && npm ci --no-audit --no-fund && npm run build"
 
 step "Service"
 cp "$BASE/app/deploy/tao3d.service" /etc/systemd/system/tao3d.service
 cp "$BASE/app/deploy/tao3d-gtfs.service" /etc/systemd/system/tao3d-gtfs.service
 cp "$BASE/app/deploy/tao3d-gtfs.timer" /etc/systemd/system/tao3d-gtfs.timer
+cp "$BASE/app/deploy/tao3d-geoip.service" /etc/systemd/system/tao3d-geoip.service
+cp "$BASE/app/deploy/tao3d-geoip.timer" /etc/systemd/system/tao3d-geoip.timer
 systemctl daemon-reload
 systemctl enable --now tao3d
 systemctl enable --now tao3d-gtfs.timer
+systemctl enable --now tao3d-geoip.timer
 systemctl restart tao3d
 
 step "Ports 80 and 443 on $PUBLIC_IP"
@@ -123,6 +132,18 @@ sed -e "s/DOMAIN/$DOMAIN/g" -e "s/PUBLIC_IP/$PUBLIC_IP/g" "$BASE/app/deploy/ngin
 ln -sf /etc/nginx/sites-available/tao3d /etc/nginx/sites-enabled/tao3d
 nginx -t
 systemctl reload nginx
+
+step "Log retention (90 days) and removal of older full-IP logs"
+cp "$BASE/app/deploy/logrotate-tao3d" /etc/logrotate.d/tao3d
+logrotate --debug /etc/logrotate.d/tao3d >/dev/null 2>&1 || echo "WARNING: logrotate check failed"
+# Before the privacy change, nginx wrote full IP addresses to its default logs: rotate them away.
+find /var/log/nginx -maxdepth 1 -name 'access.log*' -mtime +90 -delete
+
+if ! grep -q '^ADMIN_PASSWORD_HASH=' "$BASE/app/.env"; then
+  echo
+  echo "Admin dashboard (/admin) is off until you set a login. On the server:"
+  echo "  cd $BASE/app && sudo -u tao npm run admin-password && sudo systemctl restart tao3d"
+fi
 
 step "Check"
 for _ in $(seq 1 30); do

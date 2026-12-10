@@ -241,6 +241,12 @@ body {
 .mapboxgl-ctrl button .mapboxgl-ctrl-icon {
   filter: invert(1);
 }
+.mapboxgl-ctrl-group button.privacy-ctrl {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #e6e6e6;
+}
 .mapboxgl-ctrl-scale {
   color: #e6e6e6;
   background: rgba(20, 22, 26, 0.75);
@@ -1184,4 +1190,42 @@ button.chip.off {
 }
 .report-link:hover {
   color: #fff;
+}
+
+/* First-visit privacy notice (bottom centre; full width on phones). */
+#privacy-notice {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--edge) + var(--safe-bottom) + 40px);
+  z-index: 30;
+  width: min(440px, calc(100vw - 2 * var(--edge)));
+  box-sizing: border-box;
+  transform: translateX(-50%);
+  padding: 14px 16px;
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  background: rgba(22, 22, 22, 0.9);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  color: #fff;
+  font: 400 13px/1.45 var(--ui-font);
+}
+#privacy-notice p {
+  margin: 0 0 10px;
+}
+.privacy-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.privacy-actions a.pill {
+  color: #fff;
+  text-decoration: none;
+}
+.pill.primary {
+  background: #fff;
+  color: #161616;
+}
+.report-link + .report-link {
+  margin-left: 12px;
 }

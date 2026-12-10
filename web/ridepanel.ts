@@ -5,6 +5,7 @@ import { LOCALE, t } from './i18n';
 import { dataMode } from './mode';
 import { scheduledTrip, today } from './timetable';
 import { showNotice } from './notice';
+import { trackFeature } from './stats';
 
 // Ride-along panel: line and destination, next stop with its time, a strip of the stops around the
 // vehicle, the list of the next stops, and where the data comes from. Filled by vehicles.ts while riding.
@@ -260,6 +261,7 @@ async function setAlert(v: LiveVehicle, index: number): Promise<void> {
   }
   clearAlert();
   unlockSound();
+  trackFeature('alert');
   alert = { vehicleId: v.id, line: `${t(v.mode === 'tram' ? 'common.tram' : 'common.bus')} ${v.line}`, index, name: s.name, timer: window.setInterval(checkAlert, ALERT_CHECK_MS) };
   // Ask for notifications the first time (needs this tap). Refused: the in-page message still shows.
   if ('Notification' in window && Notification.permission === 'default') {

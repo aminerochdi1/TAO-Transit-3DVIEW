@@ -21,6 +21,8 @@ import { addVehicles, onVehicles } from './vehicles';
 import { initPopups } from './popups';
 import { initSearch } from './search';
 import { applyMapStyle, initMapStyle } from './mapstyle';
+import { initPrivacy, PrivacyControl } from './privacy';
+import { initStats } from './stats';
 
 // Base map: Mapbox Standard (night) when online. Without internet, the free Dark Matter map, which is
 // the one "Save for offline" keeps (Mapbox's terms do not allow keeping their map for offline use).
@@ -97,6 +99,10 @@ refreshSavedTimetables();
 // Click a vehicle, stop or line for details.
 initPopups(map);
 
+// Privacy page link and the first-visit privacy notice.
+initPrivacy();
+initStats();
+
 // Map style rows in the guide (light and look of the Mapbox map).
 initMapStyle(map);
 
@@ -105,6 +111,9 @@ applyAtmosphere(map);
 
 // Live location: the dot keeps moving and the camera follows you (location.ts).
 addLocation(map, document.getElementById('geo-status'));
+
+// Privacy page button, under the location button.
+map.addControl(new PrivacyControl(), 'top-right');
 
 // Map credits. Wide screens: full line at the bottom right. Below 1100 px they would run under the map
 // guide, so they fold into an (i) button; on phones that button goes in the button column at the top

@@ -2,6 +2,7 @@ import type { Map as MapboxMap } from 'mapbox-gl';
 import { BASEMAP_STYLE } from '../shared/config';
 import { addDays, parisDate, timetableUrl } from './timetable';
 import { t } from './i18n';
+import { trackFeature } from './stats';
 
 // "Save for offline": downloads everything the map needs (app, map data, 3D buildings, base map of the
 // métropole, and the next 7 days of timetables) into the device's storage, through the service worker
@@ -79,6 +80,7 @@ export type SaveProgress = { done: number; total: number; failed: number; bytes:
 
 export async function saveForOffline(map: MapboxMap, onProgress: (p: SaveProgress) => void): Promise<SaveProgress> {
   if (!('serviceWorker' in navigator)) throw new Error(t('offline.cannot'));
+  trackFeature('offline');
   // The service worker must be running (some embedded browsers block them).
   const ready = await Promise.race([
     navigator.serviceWorker.ready.then(() => true),

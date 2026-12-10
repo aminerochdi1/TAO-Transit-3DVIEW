@@ -1,0 +1,15 @@
+# Installed by server-setup.sh as /etc/logrotate.d/tao3d.
+# The site's nginx logs (shortened IP addresses, see the privacy page): one file per day, deleted after 90 days.
+/var/log/nginx/tao3d.access.log /var/log/nginx/tao3d.error.log {
+    daily
+    rotate 90
+    maxage 90
+    missingok
+    notifempty
+    compress
+    delaycompress
+    sharedscripts
+    postrotate
+        [ -s /run/nginx.pid ] && kill -USR1 "$(cat /run/nginx.pid)"
+    endscript
+}

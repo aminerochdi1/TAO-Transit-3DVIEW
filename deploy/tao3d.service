@@ -22,7 +22,7 @@ LimitNOFILE=65536
 NoNewPrivileges=true
 ProtectSystem=full
 ProtectHome=true
-ReadWritePaths=/opt/tao3d/logs
+ReadWritePaths=/opt/tao3d/logs /opt/tao3d/stats
 
 [Install]
 WantedBy=multi-user.target

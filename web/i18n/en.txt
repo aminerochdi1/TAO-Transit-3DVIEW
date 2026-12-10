@@ -154,3 +154,8 @@ stop.loading = Loading departures…
 stop.unavailable = Departures unavailable ({error})
 
 report.problem = Report a problem
+privacy.link = Privacy
+privacy.title = Privacy
+privacy.more = Read more
+privacy.ok = OK
+privacy.notice = This map has no accounts and no advertising trackers. To show the map, your browser contacts Mapbox (United States), which receives your IP address. Our server keeps only a shortened IP address in its logs, for 3 months, and anonymous daily visit totals (no cookie).

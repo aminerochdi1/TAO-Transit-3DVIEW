@@ -7,18 +7,34 @@ import { departures, startLive, timetableFor, tripDetails } from './live.js';
 import { vehiclesOnce, vehiclesStream } from './broadcast.js';
 import { startFileLogs } from './logger.js';
 import { parisNow } from './gtfs.js';
+import { countDuration, countFeature, countVisit, startStats } from './stats.js';
+import { adminRouter, clientIp } from './admin.js';
 
 const todayParis = () => parisNow().date;
 
 // Run from the src/ folder (npm scripts do this).
 const ROOT = process.cwd();
+
+// Settings from src/.env (not in git): admin login, optional paths. Variables already set win.
+try {
+  process.loadEnvFile(path.join(ROOT, '.env'));
+} catch {
+  // no .env: defaults
+}
 const DATA_DIR = process.env.DATA_DIR ?? path.resolve(ROOT, '..', 'data');
 const GTFS_DIR = process.env.GTFS_DIR ?? path.resolve(ROOT, '..', 'gtfs');
 const PORT = Number(process.env.PORT ?? 3000);
 const isProd = process.env.NODE_ENV === 'production';
 
 // Server messages also go to logs/YYYY-MM-DD.log (a new file each day, last 7 days kept).
-startFileLogs(process.env.LOG_DIR ?? path.resolve(ROOT, '..', 'logs'), Number(process.env.LOG_KEEP_DAYS ?? 7));
+const LOG_DIR = process.env.LOG_DIR ?? path.resolve(ROOT, '..', 'logs');
+startFileLogs(LOG_DIR, Number(process.env.LOG_KEEP_DAYS ?? 7));
+
+// Anonymous daily visit totals (SQLite) and the location database used to count regions.
+await startStats(
+  process.env.STATS_DB ?? path.resolve(ROOT, '..', 'stats', 'stats.db'),
+  process.env.GEOIP_DB ?? path.resolve(ROOT, '..', 'geoip', 'dbip-city-lite.mmdb'),
+);
 
 const app = express();
 
@@ -30,6 +46,9 @@ app.use('/api', (req, res, next) => {
   next();
 });
 const server = http.createServer(app);
+
+// Admin dashboard (login from .env).
+app.use('/admin', adminRouter(LOG_DIR));
 
 // API
 app.get('/api/health', (_req, res) => {
@@ -56,6 +75,40 @@ app.get('/api/trips/:id', (req, res) => {
   res.set('Cache-Control', 'no-store');
   if (!answer) return void res.status(404).json({ error: 'unknown trip' });
   res.json(answer);
+});
+
+// Visit statistics sent by the map (navigator.sendBeacon, plain-text JSON). Only requests from the
+// site's own pages are counted. Nothing identifying is kept (see server/stats.ts).
+const statsBody = express.text({ type: '*/*', limit: '1kb' });
+const fromSite = (req: express.Request) => {
+  const site = req.headers['sec-fetch-site'];
+  return site === undefined || site === 'same-origin';
+};
+const parse = (body: unknown): Record<string, unknown> => {
+  try {
+    const v: unknown = JSON.parse(typeof body === 'string' ? body : '');
+    return v && typeof v === 'object' ? (v as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+};
+app.post('/api/stats/visit', statsBody, (req, res) => {
+  if (fromSite(req)) {
+    const b = parse(req.body);
+    countVisit(clientIp(req), String(req.headers['user-agent'] ?? ''), String(b.lang ?? ''), typeof b.net === 'string' ? b.net : undefined);
+  }
+  res.status(204).end();
+});
+app.post('/api/stats/time', statsBody, (req, res) => {
+  if (fromSite(req)) {
+    const b = parse(req.body);
+    countDuration(Number(b.s), b.first === true);
+  }
+  res.status(204).end();
+});
+app.post('/api/stats/event', statsBody, (req, res) => {
+  if (fromSite(req)) countFeature(String(parse(req.body).name ?? ''));
+  res.status(204).end();
 });
 
 // Next departures at a stop (timetable + real-time delays) and the lines serving it.
@@ -99,6 +152,11 @@ app.get(['/fr/', '/en/'], (req, res, next) => {
   if (!req.originalUrl.split('?')[0].endsWith('/')) return next();
   res.redirect(302, req.path.replace(/\/+$/, ''));
 });
+
+// Privacy pages (static, web/public/legal): /fr/confidentialite and /en/privacy.
+const legalDir = isProd ? path.join(ROOT, 'dist', 'web', 'legal') : path.join(ROOT, 'web', 'public', 'legal');
+app.get('/fr/confidentialite', (_req, res) => res.sendFile(path.join(legalDir, 'privacy-fr.html')));
+app.get('/en/privacy', (_req, res) => res.sendFile(path.join(legalDir, 'privacy-en.html')));
 
 // Web frontend: Vite middleware with hot reload in dev, built files in production.
 if (isProd) {

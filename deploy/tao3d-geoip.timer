@@ -1,0 +1,11 @@
+# On the 3rd of each month at 04:40 (server time), and at the next boot if the server was off then.
+[Unit]
+Description=TAO 3D Viewer: monthly location database refresh
+
+[Timer]
+OnCalendar=*-*-03 04:40:00
+Persistent=true
+RandomizedDelaySec=10m
+
+[Install]
+WantedBy=timers.target

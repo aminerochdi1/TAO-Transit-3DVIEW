@@ -11,6 +11,7 @@ import { dataMode, hasInternet, modeReason, onModeChange, setLiveDown } from './
 import { scheduledVehicles, today } from './timetable';
 import { closeRidePanel, openRidePanel, refreshRideTrip, updateRidePanel } from './ridepanel';
 import { t as tr } from './i18n';
+import { trackFeature } from './stats';
 
 // Live vehicles from GET /api/vehicles: big squares with the line number inside. Trams in their line
 // colour (A red, B violet) with a white edge, buses yellow. Each vehicle moves along its route line
@@ -348,6 +349,7 @@ export function startRide(id: string): void {
   if (!map || !tracks.has(id)) return;
   if (!ride) {
     ride = { id, barAt: 0, tripAt: performance.now(), padding: map.getPadding() };
+    trackFeature('ride');
     map.jumpTo({ zoom: Math.max(map.getZoom(), RIDE_ZOOM) }); // then the zoom is yours (wheel / pinch)
   } else ride = { ...ride, id, heading: undefined, tripAt: performance.now() };
   document.getElementById('ride-bar')?.removeAttribute('hidden');

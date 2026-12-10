@@ -154,3 +154,8 @@ stop.loading = Chargement des départs…
 stop.unavailable = Départs indisponibles ({error})
 
 report.problem = Signaler un problème
+privacy.link = Confidentialité
+privacy.title = Confidentialité
+privacy.more = En savoir plus
+privacy.ok = OK
+privacy.notice = Cette carte n'utilise ni compte ni traceur publicitaire. Pour afficher la carte, votre navigateur contacte Mapbox (États-Unis), qui reçoit votre adresse IP. Notre serveur ne garde qu'une adresse IP raccourcie dans ses journaux, pendant 3 mois, et des totaux de visites anonymes par jour (sans cookie).
